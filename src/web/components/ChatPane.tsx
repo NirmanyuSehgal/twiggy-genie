@@ -228,7 +228,9 @@ export function ChatPane({
                 <Sparkles size={11} /> {timeOfDay?.slot || 'AI Concierge'} · {user.city}
               </span>
               <h1>
-                {timeOfDay?.greeting || 'Hey'}, {user.name.split(' ')[0]}.
+                {timeOfDay?.greeting?.endsWith('?')
+                  ? `${timeOfDay.greeting} ${user.name.split(' ')[0]}.`
+                  : `${timeOfDay?.greeting || 'Hey'}, ${user.name.split(' ')[0]}.`}
                 <br />
                 What are we craving?
               </h1>
