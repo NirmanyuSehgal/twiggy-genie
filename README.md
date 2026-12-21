@@ -38,6 +38,16 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
       <br /><sub><strong>Live MCP Trace</strong> — Tool latency, filtered unsafe dishes &amp; locked confirmation</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub" />
+      <br /><sub><strong>Group Orders Hub</strong> — Create links, join by code &amp; manage live group bags</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/group-share.png" alt="Shared Group Order Page" />
+      <br /><sub><strong>Shared Friend Link</strong> — Live SSE bag synced across participants (no login)</sub>
+    </td>
+  </tr>
 </table>
 
 ---

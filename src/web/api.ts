@@ -158,6 +158,8 @@ export const api = {
 
   createConversation: () => apiFetch<{ id: string }>('/api/chat/conversations', { method: 'POST' }),
 
+  listGroupOrders: () => apiFetch<{ group_orders: GroupOrder[] }>('/api/group-orders'),
+
   createGroupOrder: (restaurant_id: string) =>
     apiFetch<GroupOrder>('/api/group-orders', { method: 'POST', body: JSON.stringify({ restaurant_id }) }),
 
@@ -171,6 +173,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ participant_name, dish_id, quantity }),
     }),
+
+  removeGroupItem: (code: string, itemId: string) =>
+    apiFetch<GroupOrder>(`/api/group-orders/${encodeURIComponent(code)}/items/${encodeURIComponent(itemId)}`, {
+      method: 'DELETE',
+    }),
+
+  cancelGroupOrder: (code: string) =>
+    apiFetch<GroupOrder>(`/api/group-orders/${encodeURIComponent(code)}/cancel`, { method: 'POST' }),
 
   importGroupOrder: (code: string) =>
     apiFetch<{ cart: CartSummary; skipped: Array<{ participant_name: string; dish_name: string; reason: string }> }>(

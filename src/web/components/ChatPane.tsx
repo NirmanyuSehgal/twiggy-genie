@@ -10,6 +10,7 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  Users,
   Volume2,
   VolumeX,
   Wrench,
@@ -110,6 +111,7 @@ interface ChatPaneProps {
   preferences: UserPreferences | null;
   onSend: (text: string) => void;
   onNewChat: () => void;
+  onOpenGroupHub: () => void;
   onQuickConfirm: (preview: OrderPreview) => void;
 }
 
@@ -124,6 +126,7 @@ export function ChatPane({
   preferences,
   onSend,
   onNewChat,
+  onOpenGroupHub,
   onQuickConfirm,
 }: ChatPaneProps) {
   const [input, setInput] = useState('');
@@ -215,9 +218,14 @@ export function ChatPane({
             MCP · {llmMode}
           </span>
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onNewChat}>
-          <PlusCircle size={13} /> New Chat
-        </button>
+        <div style={{ display: 'flex', gap: 7 }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenGroupHub}>
+            <Users size={13} color="var(--brand)" /> Group Order
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onNewChat}>
+            <PlusCircle size={13} /> New Chat
+          </button>
+        </div>
       </div>
 
       <div className="chat-scroll">
@@ -254,6 +262,10 @@ export function ChatPane({
                     {chip}
                   </button>
                 ))}
+                <button type="button" className="chip" style={{ borderColor: 'var(--brand-border)', color: 'var(--brand)' }} onClick={onOpenGroupHub}>
+                  <Users size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                  Start Group Order
+                </button>
               </div>
             </div>
             <div className="hero-art-wrap">

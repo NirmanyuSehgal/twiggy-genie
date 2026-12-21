@@ -27,6 +27,13 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ text: string; kind: 'ok' | 'err' } | null>(null);
 
+  useEffect(() => {
+    setCity(user.city);
+    setVegOnly(user.diet === 'veg' || user.diet === 'jain');
+    setJainOnly(user.diet === 'jain');
+    setSelectedRest(null);
+  }, [user.city, user.diet]);
+
   const showToast = (text: string, kind: 'ok' | 'err' = 'ok') => {
     setToast({ text, kind });
     setTimeout(() => setToast(null), 2600);

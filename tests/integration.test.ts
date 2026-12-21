@@ -392,5 +392,51 @@ describe('Twiggy Genie integration suite', () => {
     };
     assert.equal(imp.cart.item_count, 1);
     assert.equal(imp.skipped.length, 1);
+
+    // Host can list group orders and see the checked-out group
+    const listRes = await fetch(`${baseUrl}/api/group-orders`, {
+      headers: { Authorization: `Bearer ${hostToken}` },
+    });
+    const listData = (await listRes.json()) as { group_orders: Array<{ code: string; status: string }> };
+    assert.ok(listData.group_orders.some((g) => g.code === group.code && g.status === 'CHECKED_OUT'));
+
+    // New group order: friend adds item -> remove item -> add unsafe-only item -> import rejects 422 & keeps OPEN -> cancel
+    const g2Res = await fetch(`${baseUrl}/api/group-orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hostToken}` },
+      body: JSON.stringify({ restaurant_id: 'R001' }),
+    });
+    const g2 = (await g2Res.json()) as { code: string };
+    const addBad = (await (
+      await fetch(`${baseUrl}/api/group-orders/${g2.code}/items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ participant_name: 'Kabir', dish_id: 'D0002', quantity: 1 }),
+      })
+    ).json()) as { items: Array<{ id: string }> };
+    assert.equal(addBad.items.length, 1);
+
+    // Importing when ALL items are blocked must return 422 and keep group OPEN
+    const blockedImport = await fetch(`${baseUrl}/api/group-orders/${g2.code}/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${hostToken}` },
+    });
+    assert.equal(blockedImport.status, 422);
+
+    // Remove item & cancel group order cleanly
+    const delRes = await fetch(`${baseUrl}/api/group-orders/${g2.code}/items/${addBad.items[0].id}`, {
+      method: 'DELETE',
+    });
+    assert.equal(delRes.status, 200);
+    const afterDel = (await delRes.json()) as { items: unknown[] };
+    assert.equal(afterDel.items.length, 0);
+
+    const cancelRes = await fetch(`${baseUrl}/api/group-orders/${g2.code}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${hostToken}` },
+    });
+    assert.equal(cancelRes.status, 200);
+    const afterCancel = (await cancelRes.json()) as { status: string };
+    assert.equal(afterCancel.status, 'CANCELLED');
   });
 });

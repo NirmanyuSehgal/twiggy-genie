@@ -23,6 +23,7 @@ interface CartPanelProps {
   onPreview: () => void;
   onConfirmOrder: (preview: OrderPreview) => void;
   onStartGroupOrder: (restaurantId: string) => void;
+  onOpenGroupHub: () => void;
   onCancelOrder: (id: string) => void;
   onAdvanceOrder: (id: string) => void;
 }
@@ -38,6 +39,7 @@ export function CartPanel({
   onPreview,
   onConfirmOrder,
   onStartGroupOrder,
+  onOpenGroupHub,
   onCancelOrder,
   onAdvanceOrder,
 }: CartPanelProps) {
@@ -71,9 +73,12 @@ export function CartPanel({
             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)', marginBottom: 3 }}>
               Your tiffin bag is empty
             </div>
-            <div style={{ color: 'var(--text-subtle)', fontSize: '0.79rem', lineHeight: 1.45 }}>
+            <div style={{ color: 'var(--text-subtle)', fontSize: '0.79rem', lineHeight: 1.45, marginBottom: 12 }}>
               Ask Genie to pick a safe meal or browse menus across {user.city}.
             </div>
+            <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={onOpenGroupHub}>
+              <Users size={13} color="var(--brand)" /> Start a Group Order
+            </button>
           </div>
         ) : (
           <>

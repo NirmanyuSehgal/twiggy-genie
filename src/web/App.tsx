@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Flame, LogOut, MessageSquare, Package, Plug, Store } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Flame, LogOut, MessageSquare, Package, Plug, Store, Users } from 'lucide-react';
 import { api, getStoredToken, setStoredToken, type TimeOfDayContext, type UserPreferences } from './api';
 import type {
   CartSummary,
@@ -17,9 +17,10 @@ import { BrowseView } from './components/BrowseView';
 import { OrderTracker } from './components/OrderTracker';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { GroupOrderModal } from './components/GroupOrderModal';
+import { GroupOrdersView } from './components/GroupOrdersView';
 import { GroupOrderPage } from './components/GroupOrderPage';
 
-type Tab = 'chat' | 'browse' | 'orders';
+type Tab = 'chat' | 'browse' | 'groups' | 'orders';
 
 export function App() {
   // Public shareable group-order route: /group/:code
@@ -38,22 +39,38 @@ export function App() {
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [preview, setPreview] = useState<OrderPreview | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [groupOrders, setGroupOrders] = useState<GroupOrder[]>([]);
 
   const [convId, setConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streamingText, setStreamingText] = useState('');
   const [streamingTrace, setStreamingTrace] = useState<ToolTraceItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [liveToast, setLiveToast] = useState<string | null>(null);
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<GroupOrder | null>(null);
 
-  const refreshAll = useCallback(async () => {
+  const convIdRef = useRef<string | null>(null);
+  const tabRef = useRef<Tab>('chat');
+  const lastPlacedOrderRef = useRef<string | null>(null);
+  convIdRef.current = convId;
+  tabRef.current = tab;
+
+  const showLiveToast = useCallback((msg: string) => {
+    setLiveToast(msg);
+    setTimeout(() => {
+      setLiveToast((prev) => (prev === msg ? null : prev));
+    }, 3600);
+  }, []);
+
+  const refreshAll = useCallback(async (loadConversation = true) => {
     try {
-      const [meRes, cartRes, ordRes, convsRes] = await Promise.all([
+      const [meRes, cartRes, ordRes, grpRes, convsRes] = await Promise.all([
         api.me(),
         api.getCart(),
         api.listOrders(),
+        api.listGroupOrders(),
         api.listConversations(),
       ]);
       setUser(meRes.user);
@@ -61,8 +78,9 @@ export function App() {
       setTimeOfDay(meRes.time_of_day);
       setCart(cartRes);
       setOrders(ordRes.orders);
+      setGroupOrders(grpRes.group_orders);
 
-      if (convsRes.conversations.length > 0 && !convId) {
+      if (loadConversation && convsRes.conversations.length > 0 && !convIdRef.current) {
         const latest = convsRes.conversations[0].id;
         setConvId(latest);
         const mRes = await api.getMessages(latest);
@@ -72,7 +90,7 @@ export function App() {
       setStoredToken(null);
       setUser(null);
     }
-  }, [convId]);
+  }, []);
 
   useEffect(() => {
     api
@@ -84,16 +102,15 @@ export function App() {
       .catch(() => {});
 
     if (getStoredToken()) {
-      refreshAll().finally(() => setAuthReady(true));
+      refreshAll(true).finally(() => setAuthReady(true));
     } else {
       setAuthReady(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshAll]);
 
-  // G3: Subscribe to real-time SSE for live cart & order status updates pushed into the chat!
+  // G3: Single persistent SSE connection per authenticated user (never flickers on chat turn!)
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
     const token = getStoredToken();
     if (!token) return;
 
@@ -101,7 +118,29 @@ export function App() {
 
     es.addEventListener('cart_updated', (ev) => {
       try {
-        setCart(JSON.parse((ev as MessageEvent).data));
+        const nextCart = JSON.parse((ev as MessageEvent).data) as CartSummary;
+        setCart(nextCart);
+        // If cart changed externally (e.g. Claude Desktop / Cursor / MCP Inspector), clear stale preview lock
+        setPreview((prev) => {
+          if (!prev) return null;
+          if (prev.total !== nextCart.total || prev.item_count !== nextCart.item_count || prev.restaurant_id !== nextCart.restaurant_id) {
+            return null;
+          }
+          return prev;
+        });
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener('group_updated', (ev) => {
+      try {
+        const updated = JSON.parse((ev as MessageEvent).data) as GroupOrder;
+        setGroupOrders((prev) => {
+          const exists = prev.some((g) => g.code === updated.code);
+          return exists ? prev.map((g) => (g.code === updated.code ? updated : g)) : [updated, ...prev];
+        });
+        setActiveGroup((prev) => (prev && prev.code === updated.code ? updated : prev));
       } catch {
         // ignore
       }
@@ -114,29 +153,46 @@ export function App() {
           const exists = prev.some((o) => o.id === updated.id);
           return exists ? prev.map((o) => (o.id === updated.id ? updated : o)) : [updated, ...prev];
         });
+
+        // Refresh G2 preference memory when an order completes/places
+        if (updated.status === 'PLACED' || updated.status === 'DELIVERED') {
+          api.me().then((m) => setPreferences(m.preferences)).catch(() => {});
+        }
+
+        // Avoid duplicate system pill right after in-chat order confirmation
+        if (updated.status === 'PLACED' && lastPlacedOrderRef.current === updated.id) {
+          return;
+        }
+        const statusMsg = `Order #${updated.id} (${updated.restaurant_name}) → ${updated.status.replace(/_/g, ' ')}`;
         setMessages((prev) => [
           ...prev,
           {
             id: `evt_${updated.id}_${updated.status}_${Date.now()}`,
-            conversation_id: convId || 'live',
+            conversation_id: convIdRef.current || 'live',
             role: 'system_event',
-            content: `🛵 Order #${updated.id} (${updated.restaurant_name}) → ${updated.status.replace(/_/g, ' ')}`,
+            content: `🛵 ${statusMsg}`,
             created_at: new Date().toISOString(),
           },
         ]);
+        if (tabRef.current !== 'chat') {
+          showLiveToast(statusMsg);
+        }
       } catch {
         // ignore
       }
     });
 
     return () => es.close();
-  }, [user, convId]);
+  }, [user?.id, showLiveToast]);
 
   const handleAuthSuccess = (nextUser: UserProfile) => {
     setUser(nextUser);
+    setTab('chat');
     setConvId(null);
     setMessages([]);
-    setTimeout(() => void refreshAll(), 50);
+    setPreview(null);
+    setActiveGroup(null);
+    setTimeout(() => void refreshAll(true), 40);
   };
 
   const handleLogout = async () => {
@@ -147,11 +203,16 @@ export function App() {
     }
     setStoredToken(null);
     setUser(null);
+    setTab('chat');
     setCart(null);
     setPreview(null);
     setOrders([]);
+    setGroupOrders([]);
+    setPreferences(null);
     setMessages([]);
     setConvId(null);
+    setActiveGroup(null);
+    setProfileOpen(false);
   };
 
   const handleSendChat = async (text: string) => {
@@ -195,15 +256,15 @@ export function App() {
           onCartUpdated: (nextCart) => setCart(nextCart),
           onPreview: (nextPreview) => setPreview(nextPreview),
           onOrderPlaced: (ord) => {
+            lastPlacedOrderRef.current = ord.id;
             setPreview(null);
             setOrders((prev) => [ord, ...prev.filter((o) => o.id !== ord.id)]);
+            api.me().then((m) => setPreferences(m.preferences)).catch(() => {});
           },
           onDone: (res) => {
             setConvId(res.conversation_id);
             setMessages((prev) => [...prev, res.message]);
             if (res.preview) setPreview(res.preview);
-            setStreamingText('');
-            setStreamingTrace([]);
           },
           onError: (msg) => {
             setMessages((prev) => [
@@ -220,6 +281,8 @@ export function App() {
         }
       );
     } finally {
+      setStreamingText('');
+      setStreamingTrace([]);
       setBusy(false);
     }
   };
@@ -243,18 +306,10 @@ export function App() {
     setPreview(null);
   };
 
+  // Single clean MCP preview call (no duplicate confirmation_id!)
   const handlePreviewCart = async () => {
-    setBusy(true);
-    try {
-      const next = await api.previewOrder();
-      setPreview(next);
-      // Also reflect preview in chat so the confirmation card stays in sync
-      await handleSendChat('preview order');
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Preview failed');
-    } finally {
-      setBusy(false);
-    }
+    if (tab !== 'chat') setTab('chat');
+    await handleSendChat('preview order');
   };
 
   const handleConfirmPreview = async (prev: OrderPreview) => {
@@ -269,9 +324,51 @@ export function App() {
   const handleStartGroupOrder = async (restaurantId: string) => {
     try {
       const group = await api.createGroupOrder(restaurantId);
+      setGroupOrders((prev) => [group, ...prev.filter((g) => g.code !== group.code)]);
       setActiveGroup(group);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to create group order');
+      showLiveToast(err instanceof Error ? err.message : 'Failed to create group order');
+    }
+  };
+
+  const handleGroupImported = async (msg: string) => {
+    const [nextCart, nextGroups] = await Promise.all([api.getCart(), api.listGroupOrders()]);
+    setCart(nextCart);
+    setGroupOrders(nextGroups.group_orders);
+    setPreview(null);
+    setTab('chat');
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `grp_${Date.now()}`,
+        conversation_id: convId || 'live',
+        role: 'system_event',
+        content: msg,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+  };
+
+  const handleImportGroupFromHub = async (code: string) => {
+    try {
+      const res = await api.importGroupOrder(code);
+      const skipNote =
+        res.skipped.length > 0
+          ? ` (${res.skipped.length} item(s) skipped due to your diet/allergen guardrails)`
+          : '';
+      await handleGroupImported(`Imported group order ${code} into your cart${skipNote}!`);
+    } catch (err) {
+      showLiveToast(err instanceof Error ? err.message : 'Could not import group order');
+    }
+  };
+
+  const handleCancelGroupFromHub = async (code: string) => {
+    try {
+      const updated = await api.cancelGroupOrder(code);
+      setGroupOrders((prev) => prev.map((g) => (g.code === code ? updated : g)));
+      showLiveToast(`Cancelled group order ${code}`);
+    } catch (err) {
+      showLiveToast(err instanceof Error ? err.message : 'Could not cancel group order');
     }
   };
 
@@ -280,7 +377,7 @@ export function App() {
       const updated = await api.cancelOrder(id);
       setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Cannot cancel order');
+      showLiveToast(err instanceof Error ? err.message : 'Cannot cancel order');
     }
   };
 
@@ -289,7 +386,7 @@ export function App() {
       const updated = await api.advanceOrder(id);
       setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Cannot advance order');
+      showLiveToast(err instanceof Error ? err.message : 'Cannot advance order');
     }
   };
 
@@ -306,6 +403,7 @@ export function App() {
   }
 
   const activeOrder = orders.find((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED') || orders[0] || null;
+  const openGroupsCount = groupOrders.filter((g) => g.status === 'OPEN').length;
 
   return (
     <div className="app-shell">
@@ -327,6 +425,10 @@ export function App() {
             <Store size={15} />
             <span>Browse Menus</span>
           </button>
+          <button type="button" className={`nav-tab ${tab === 'groups' ? 'active' : ''}`} onClick={() => setTab('groups')}>
+            <Users size={15} />
+            <span>Group Orders{openGroupsCount > 0 ? ` (${openGroupsCount})` : ''}</span>
+          </button>
           <button type="button" className={`nav-tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
             <Package size={15} />
             <span>Orders ({orders.length})</span>
@@ -346,6 +448,13 @@ export function App() {
         </div>
       </header>
 
+      {liveToast && (
+        <div className="live-toast" onClick={() => setLiveToast(null)}>
+          <span className="pulse-dot" />
+          <span>{liveToast}</span>
+        </div>
+      )}
+
       <main className={`workspace ${tab !== 'chat' ? 'full' : ''}`}>
         {tab === 'chat' && (
           <>
@@ -360,6 +469,7 @@ export function App() {
               preferences={preferences}
               onSend={handleSendChat}
               onNewChat={handleNewChat}
+              onOpenGroupHub={() => setTab('groups')}
               onQuickConfirm={handleConfirmPreview}
             />
             <CartPanel
@@ -373,6 +483,7 @@ export function App() {
               onPreview={handlePreviewCart}
               onConfirmOrder={handleConfirmPreview}
               onStartGroupOrder={handleStartGroupOrder}
+              onOpenGroupHub={() => setTab('groups')}
               onCancelOrder={handleCancelOrder}
               onAdvanceOrder={handleAdvanceOrder}
             />
@@ -387,6 +498,20 @@ export function App() {
               setPreview(null);
             }}
             onStartGroupOrder={handleStartGroupOrder}
+          />
+        )}
+
+        {tab === 'groups' && (
+          <GroupOrdersView
+            user={user}
+            groupOrders={groupOrders}
+            onCreated={(group) => {
+              setGroupOrders((prev) => [group, ...prev.filter((g) => g.code !== group.code)]);
+              setActiveGroup(group);
+            }}
+            onOpenGroup={(group) => setActiveGroup(group)}
+            onImportGroup={handleImportGroupFromHub}
+            onCancelGroup={handleCancelGroupFromHub}
           />
         )}
 
@@ -419,7 +544,7 @@ export function App() {
           onClose={() => setProfileOpen(false)}
           onSaved={(updated) => {
             setUser(updated);
-            void refreshAll();
+            void refreshAll(false);
           }}
         />
       )}
@@ -428,20 +553,10 @@ export function App() {
         <GroupOrderModal
           group={activeGroup}
           onClose={() => setActiveGroup(null)}
-          onImported={async (msg) => {
-            setCart(await api.getCart());
-            setTab('chat');
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: `grp_${Date.now()}`,
-                conversation_id: convId || 'live',
-                role: 'system_event',
-                content: msg,
-                created_at: new Date().toISOString(),
-              },
-            ]);
+          onGroupUpdated={(updated) => {
+            setGroupOrders((prev) => prev.map((g) => (g.code === updated.code ? updated : g)));
           }}
+          onImported={handleGroupImported}
         />
       )}
     </div>

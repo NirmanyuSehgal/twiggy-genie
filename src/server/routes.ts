@@ -15,6 +15,7 @@ import {
   addGroupOrderItem,
   addToCart,
   advanceOrderStatus,
+  cancelGroupOrder,
   cancelOrder,
   clearCart,
   CommerceError,
@@ -24,9 +25,11 @@ import {
   getOrder,
   getUserPreferences,
   importGroupOrderIntoHostCart,
+  listGroupOrders,
   listOrders,
   placeOrder,
   previewOrder,
+  removeGroupOrderItem,
   searchRestaurants,
   updateCartItemQuantity,
   viewCart,
@@ -435,10 +438,19 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
   // ============================================================
   // Bonus: Group Orders (shareable link where friends add items live)
   // ============================================================
+  router.get('/group-orders', auth, (req, res) => {
+    try {
+      res.json({ group_orders: listGroupOrders(db, req.user!) });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   router.post('/group-orders', auth, (req, res) => {
     try {
       const body = z.object({ restaurant_id: z.string() }).parse(req.body);
       const group = createGroupOrder(db, req.user!, body.restaurant_id);
+      eventBus.emitToUser(req.user!.id, 'group_updated', group);
       res.status(201).json(group);
     } catch (err) {
       handleRouteError(res, err);
@@ -448,21 +460,31 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
   router.get('/group-orders/:code', (req, res) => {
     try {
       const group = getGroupOrder(db, String(req.params.code));
-      const rest = db
-        .prepare('SELECT id, name, city, cuisine, rating, is_open FROM restaurants WHERE id = ?')
-        .get(group.restaurant_id);
+      const restRow = db
+        .prepare('SELECT id, name, city, cuisine, rating, is_open, open_hours FROM restaurants WHERE id = ?')
+        .get(group.restaurant_id) as Record<string, unknown> | undefined;
+      const restaurant = restRow ? { ...restRow, is_open: restRow.is_open === 1 } : null;
       const dishes = db
-        .prepare('SELECT id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens_json, price, prep_minutes, rating FROM dishes WHERE restaurant_id = ? ORDER BY rating DESC')
+        .prepare(
+          'SELECT id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens_json, price, prep_minutes, rating FROM dishes WHERE restaurant_id = ? ORDER BY rating DESC'
+        )
         .all(group.restaurant_id)
         .map((d) => {
           const row = d as Record<string, unknown>;
           return {
-            ...row,
+            id: row.id,
+            restaurant_id: row.restaurant_id,
+            name: row.name,
+            veg_type: row.veg_type,
             jain_friendly: row.jain_friendly === 1,
+            spice_level: row.spice_level,
             allergens: JSON.parse(String(row.allergens_json || '[]')),
+            price: row.price,
+            prep_minutes: row.prep_minutes,
+            rating: row.rating,
           };
         });
-      res.json({ group, restaurant: rest, dishes });
+      res.json({ group, restaurant, dishes });
     } catch (err) {
       handleRouteError(res, err);
     }
@@ -484,6 +506,22 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
     }
   });
 
+  router.delete('/group-orders/:code/items/:itemId', (req, res) => {
+    try {
+      res.json(removeGroupOrderItem(db, String(req.params.code), String(req.params.itemId)));
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/group-orders/:code/cancel', auth, (req, res) => {
+    try {
+      res.json(cancelGroupOrder(db, req.user!, String(req.params.code)));
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   router.post('/group-orders/:code/import', auth, (req, res) => {
     try {
       const result = importGroupOrderIntoHostCart(db, req.user!, String(req.params.code));
@@ -498,8 +536,19 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders?.();
+    res.write(`event: connected\ndata: ${JSON.stringify({ code: String(req.params.code).toUpperCase() })}\n\n`);
     const remove = eventBus.addGroupClient(String(req.params.code), res);
-    req.on('close', remove);
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(keepAlive);
+      }
+    }, 20000);
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      remove();
+    });
   });
 
   // Check optional user auth helper exported cleanly for other uses

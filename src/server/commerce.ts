@@ -1287,6 +1287,13 @@ export function getGroupOrder(db: DatabaseSync, code: string): GroupOrder {
   };
 }
 
+export function listGroupOrders(db: DatabaseSync, host: UserProfile): GroupOrder[] {
+  const rows = db
+    .prepare('SELECT code FROM group_orders WHERE host_user_id = ? ORDER BY created_at DESC LIMIT 30')
+    .all(host.id) as Array<{ code: string }>;
+  return rows.map((r) => getGroupOrder(db, r.code));
+}
+
 export function addGroupOrderItem(
   db: DatabaseSync,
   code: string,
@@ -1297,6 +1304,12 @@ export function addGroupOrderItem(
   const group = getGroupOrder(db, code);
   if (group.status !== 'OPEN') {
     throw new CommerceError('GROUP_CLOSED', 'This group order is no longer open.', 409);
+  }
+  const restRow = db
+    .prepare('SELECT is_open, name FROM restaurants WHERE id = ?')
+    .get(group.restaurant_id) as { is_open: number; name: string } | undefined;
+  if (!restRow || restRow.is_open !== 1) {
+    throw new CommerceError('RESTAURANT_CLOSED', `${group.restaurant_name} is currently closed and cannot accept items.`, 409);
   }
   const dishRow = db
     .prepare('SELECT * FROM dishes WHERE UPPER(id) = UPPER(?)')
@@ -1311,6 +1324,44 @@ export function addGroupOrderItem(
 
   const updated = getGroupOrder(db, group.code);
   eventBus.emitToGroup(group.code, 'group_updated', updated);
+  eventBus.emitToUser(group.host_user_id, 'group_updated', updated);
+  return updated;
+}
+
+export function removeGroupOrderItem(
+  db: DatabaseSync,
+  code: string,
+  itemId: string
+): GroupOrder {
+  const group = getGroupOrder(db, code);
+  if (group.status !== 'OPEN') {
+    throw new CommerceError('GROUP_CLOSED', 'This group order is no longer open.', 409);
+  }
+  const existing = db
+    .prepare('SELECT id FROM group_order_items WHERE id = ? AND group_code = ?')
+    .get(itemId.trim(), group.code) as { id: string } | undefined;
+  if (!existing) {
+    throw new CommerceError('ITEM_NOT_FOUND', 'Group order item not found.', 404);
+  }
+  db.prepare('DELETE FROM group_order_items WHERE id = ? AND group_code = ?').run(existing.id, group.code);
+  const updated = getGroupOrder(db, group.code);
+  eventBus.emitToGroup(group.code, 'group_updated', updated);
+  eventBus.emitToUser(group.host_user_id, 'group_updated', updated);
+  return updated;
+}
+
+export function cancelGroupOrder(db: DatabaseSync, host: UserProfile, code: string): GroupOrder {
+  const group = getGroupOrder(db, code);
+  if (group.host_user_id !== host.id) {
+    throw new CommerceError('FORBIDDEN', 'Only the group host can cancel this group order.', 403);
+  }
+  if (group.status !== 'OPEN') {
+    throw new CommerceError('GROUP_CLOSED', `Group order ${group.code} is already ${group.status}.`, 409);
+  }
+  db.prepare("UPDATE group_orders SET status = 'CANCELLED' WHERE code = ?").run(group.code);
+  const updated = getGroupOrder(db, group.code);
+  eventBus.emitToGroup(group.code, 'group_updated', updated);
+  eventBus.emitToUser(group.host_user_id, 'group_updated', updated);
   return updated;
 }
 
@@ -1323,11 +1374,15 @@ export function importGroupOrderIntoHostCart(
   if (group.host_user_id !== host.id) {
     throw new CommerceError('FORBIDDEN', 'Only the group host can import this group order into their cart.', 403);
   }
+  if (group.status !== 'OPEN') {
+    throw new CommerceError('GROUP_CLOSED', `Group order ${group.code} is already ${group.status}.`, 409);
+  }
   if (group.items.length === 0) {
     throw new CommerceError('GROUP_EMPTY', 'No items in this group order yet.', 400);
   }
 
   const skipped: Array<{ participant_name: string; dish_name: string; reason: string }> = [];
+  let addedCount = 0;
   clearCart(db, host);
   for (const item of group.items) {
     try {
@@ -1335,6 +1390,7 @@ export function importGroupOrderIntoHostCart(
         replace_restaurant: true,
         added_by: item.participant_name,
       });
+      addedCount++;
     } catch (err) {
       skipped.push({
         participant_name: item.participant_name,
@@ -1343,8 +1399,17 @@ export function importGroupOrderIntoHostCart(
       });
     }
   }
+  if (addedCount === 0) {
+    throw new CommerceError(
+      'ALL_ITEMS_BLOCKED',
+      `All ${group.items.length} item(s) were blocked by your diet/allergen guardrails or restaurant status.`,
+      422,
+      { skipped }
+    );
+  }
   db.prepare("UPDATE group_orders SET status = 'CHECKED_OUT' WHERE code = ?").run(group.code);
   const updatedGroup = getGroupOrder(db, group.code);
   eventBus.emitToGroup(group.code, 'group_updated', updatedGroup);
+  eventBus.emitToUser(group.host_user_id, 'group_updated', updatedGroup);
   return { cart: viewCart(db, host), skipped };
 }
