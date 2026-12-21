@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Flame,
   Mic,
   MicOff,
@@ -51,16 +52,30 @@ function ToolTraceAccordion({ items, defaultOpen = false }: { items: ToolTraceIt
   const [open, setOpen] = useState(defaultOpen);
   if (!items || items.length === 0) return null;
   const blockedCount = items.filter((i) => i.status === 'blocked').length;
+  const totalMs = items.reduce((s, i) => s + (i.latency_ms || 0), 0);
+  const uniqueTools = [...new Set(items.map((i) => i.tool))];
 
   return (
     <div className="trace-box">
       <button type="button" className="trace-toggle" onClick={() => setOpen((o) => !o)}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Wrench size={12} />
-          {items.length} MCP tool call{items.length === 1 ? '' : 's'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--text)' }}>
+            <Wrench size={12} color="var(--brand)" />
+            {items.length} MCP tool{items.length === 1 ? '' : 's'}
+          </span>
+          <span style={{ color: 'var(--text-subtle)' }}>· {totalMs}ms</span>
+          {!open && (
+            <span className="trace-pills-preview">
+              {uniqueTools.slice(0, 4).map((t) => (
+                <span key={t} className="trace-mini-pill">
+                  {t}
+                </span>
+              ))}
+            </span>
+          )}
           {blockedCount > 0 && <span className="badge badge-warn">{blockedCount} blocked</span>}
-        </span>
-        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        </div>
+        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
       </button>
       {open && (
         <div className="trace-list">
@@ -69,7 +84,9 @@ function ToolTraceAccordion({ items, defaultOpen = false }: { items: ToolTraceIt
               <div className="trace-head">
                 <span className="trace-name">{t.tool}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ color: 'var(--text-subtle)', fontSize: '0.68rem' }}>{t.latency_ms}ms</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-subtle)', fontSize: '0.67rem' }}>
+                    {t.latency_ms}ms
+                  </span>
                   <span className={`trace-status ${t.status}`}>{t.status}</span>
                 </div>
               </div>
@@ -120,7 +137,6 @@ export function ChatPane({
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingText, streamingTrace]);
 
-  // Bonus: Voice out (Web Speech Synthesis)
   useEffect(() => {
     if (!ttsEnabled || !('speechSynthesis' in window)) return;
     const lastMsg = messages[messages.length - 1];
@@ -141,7 +157,6 @@ export function ChatPane({
     onSend(trimmed);
   };
 
-  // Bonus: Voice in (Web Speech Recognition)
   const toggleMic = () => {
     const SR =
       (window as unknown as Record<string, unknown>).SpeechRecognition ||
@@ -195,7 +210,8 @@ export function ChatPane({
           <span className="badge badge-info">
             <Sparkles size={11} /> {timeOfDay?.slot || 'Order'} Mode
           </span>
-          <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)' }}>
+          <span className="mono-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span className="pulse-dot" />
             MCP · {llmMode}
           </span>
         </div>
@@ -206,33 +222,40 @@ export function ChatPane({
 
       <div className="chat-scroll">
         {messages.length === 0 && !busy && (
-          <div className="welcome-card">
-            <div className="brand-icon" style={{ margin: '0 auto', width: 46, height: 46, borderRadius: 14 }}>
-              <Flame size={24} />
+          <div className="welcome-hero">
+            <div>
+              <span className="welcome-eyebrow">
+                <Sparkles size={11} /> {timeOfDay?.slot || 'AI Concierge'} · {user.city}
+              </span>
+              <h1>
+                {timeOfDay?.greeting || 'Hey'}, {user.name.split(' ')[0]}.
+                <br />
+                What are we craving?
+              </h1>
+              <p>
+                Ask in English or Hinglish. Every dish passes through Twiggy's live MCP server with{' '}
+                <strong>{user.diet}</strong>
+                {user.allergens.length > 0 ? ` + no ${user.allergens.join('/')}` : ''} guardrails enforced in code.
+              </p>
+              <div className="chip-row">
+                {preferences?.suggested_reorder && (
+                  <button
+                    type="button"
+                    className="chip usual"
+                    onClick={() => submit(`Order my usual from ${preferences.suggested_reorder!.restaurant_name}`)}
+                  >
+                    ↺ {preferences.suggested_reorder.message}
+                  </button>
+                )}
+                {quickChips.map((chip) => (
+                  <button key={chip} type="button" className="chip" onClick={() => submit(chip)}>
+                    {chip}
+                  </button>
+                ))}
+              </div>
             </div>
-            <h1>
-              {timeOfDay?.greeting || 'Hey'}, {user.name.split(' ')[0]}!
-            </h1>
-            <p>
-              Tell Genie what you're craving in English or Hinglish. Every order passes through Twiggy's live MCP server with{' '}
-              <strong>{user.diet}</strong>
-              {user.allergens.length > 0 ? ` + no ${user.allergens.join('/')}` : ''} guardrails enforced in code.
-            </p>
-            <div className="chip-row">
-              {preferences?.suggested_reorder && (
-                <button
-                  type="button"
-                  className="chip usual"
-                  onClick={() => submit(`Order my usual from ${preferences.suggested_reorder!.restaurant_name}`)}
-                >
-                  ↺ {preferences.suggested_reorder.message}
-                </button>
-              )}
-              {quickChips.map((chip) => (
-                <button key={chip} type="button" className="chip" onClick={() => submit(chip)}>
-                  {chip}
-                </button>
-              ))}
+            <div className="hero-art-wrap">
+              <img src="/assets/hero-genie-bowl.jpg" alt="Twiggy Genie bowl illustration" className="hero-art" />
             </div>
           </div>
         )}
@@ -252,18 +275,23 @@ export function ChatPane({
 
               {m.role === 'assistant' && m.preview && idx === messages.length - 1 && (
                 <div className={`preview-card ${m.preview.requires_high_value_confirm ? 'high-value' : ''}`}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <strong style={{ fontSize: '0.84rem' }}>
-                      {m.preview.restaurant_name} · ₹{m.preview.total}
-                    </strong>
-                    <span className="badge badge-neutral">{m.preview.eta_minutes}m ETA</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <strong style={{ fontSize: '0.88rem' }}>
+                        {m.preview.restaurant_name} · ₹{m.preview.total}
+                      </strong>
+                      <span className="mono-pill">{m.preview.confirmation_id}</span>
+                    </div>
+                    <span className="badge badge-neutral">
+                      <Clock size={11} /> {m.preview.eta_minutes}m ETA
+                    </span>
                   </div>
                   {m.preview.requires_high_value_confirm && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.75rem', color: 'var(--warn)', fontWeight: 700, marginBottom: 8 }}>
-                      <ShieldAlert size={13} /> Above ₹2,000 — requires second explicit confirmation
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.76rem', color: 'var(--warn)', fontWeight: 700, marginBottom: 9 }}>
+                      <ShieldAlert size={14} /> Above ₹2,000 — requires second explicit confirmation
                     </div>
                   )}
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -272,7 +300,7 @@ export function ChatPane({
                     >
                       {m.preview.requires_high_value_confirm
                         ? `Yes, confirm ₹${m.preview.total}`
-                        : `Yes, place order (₹${m.preview.total})`}
+                        : `Yes, place order · ₹${m.preview.total}`}
                     </button>
                     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => submit('Make it two')}>
                       Make it two
@@ -290,9 +318,9 @@ export function ChatPane({
               )}
 
               {m.role === 'assistant' && m.suggestions && m.suggestions.length > 0 && idx === messages.length - 1 && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 9 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                   {m.suggestions.map((s) => (
-                    <button key={s} type="button" className="chip" style={{ fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => submit(s)}>
+                    <button key={s} type="button" className="chip" style={{ fontSize: '0.74rem', padding: '5px 11px' }} onClick={() => submit(s)}>
                       {s}
                     </button>
                   ))}
@@ -312,8 +340,8 @@ export function ChatPane({
               {streamingText ? (
                 <RichMessage text={streamingText} />
               ) : (
-                <span style={{ color: 'var(--text-subtle)', fontSize: '0.86rem' }}>
-                  Checking Twiggy MCP tools…
+                <span style={{ color: 'var(--text-subtle)', fontSize: '0.86rem', fontFamily: 'var(--font-mono)' }}>
+                  calling /mcp tools…
                 </span>
               )}
             </div>
@@ -334,7 +362,7 @@ export function ChatPane({
           >
             <input
               className="composer-input"
-              placeholder='Ask Genie: "spicy veg under ₹300 in 30 mins, no peanuts" or speak in Hinglish…'
+              placeholder='Kuch tasty mangwayein? Try "spicy veg under ₹300 in 30 mins, no peanuts"…'
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={busy}

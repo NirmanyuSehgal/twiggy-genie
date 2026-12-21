@@ -78,14 +78,21 @@ export function GroupOrderPage({ code }: { code: string }) {
       <div className="browse-container">
         {group && restaurant && (
           <>
-            <div className="panel-card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-              <div>
-                <h2 style={{ margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Users size={20} color="var(--brand)" />
-                  {restaurant.name} ({restaurant.city})
-                </h2>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                  Hosted by <strong>{group.host_name}</strong> · Status: <strong>{group.status}</strong> · {group.total_items} item(s) · ₹{group.subtotal}
+            <div className="panel-card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 14, alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <img
+                  src="/assets/group-feast.jpg"
+                  alt="Group feast"
+                  style={{ width: 68, height: 68, borderRadius: 14, objectFit: 'cover', mixBlendMode: 'multiply', border: '1px solid var(--border)', flexShrink: 0 }}
+                />
+                <div>
+                  <h2 style={{ margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Users size={20} color="var(--brand)" />
+                    {restaurant.name} ({restaurant.city})
+                  </h2>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    Hosted by <strong>{group.host_name}</strong> · Status: <strong>{group.status}</strong> · {group.total_items} item(s) · ₹{group.subtotal}
+                  </div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

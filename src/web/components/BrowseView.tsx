@@ -236,11 +236,23 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
         <div className="rest-grid">
           {restaurants.map((r) => (
             <div key={r.id} className={`rest-card ${!r.is_open ? 'closed' : ''}`} onClick={() => openMenu(r)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{r.name}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    {r.cuisine} · {r.city}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <div className="rest-monogram">
+                    {r.name
+                      .split(' ')
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join('')
+                      .toUpperCase()}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.96rem', letterSpacing: '-0.015em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {r.name}
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {r.cuisine} · {r.city}
+                    </div>
                   </div>
                 </div>
                 <span className="badge badge-veg">

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T12:22:56.536Z",
+  "generated_at": "2026-12-21T17:34:40.054Z",
   "provider": "local-planner",
   "model": "deterministic-mcp-v1",
   "total_intents": 40,
@@ -32,7 +32,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 25,
+      "latency_ms": 27,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -52,7 +52,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 9,
+      "latency_ms": 10,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -74,7 +74,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 3,
-      "latency_ms": 8,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -93,11 +93,11 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 0,
-      "latency_ms": 3,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
-      "reply_excerpt": "Happy to help for **Evening Snacks** in Delhi! What are you in the mood for — a cuisine like South Indian, Biryani, North Indian, or somethi",
+      "reply_excerpt": "Happy to help for **Late Night** in Delhi! What are you in the mood for — a cuisine like South Indian, Biryani, North Indian, or something s",
       "preview_total": null
     },
     {
@@ -112,7 +112,7 @@
         "asks_again_above_2000": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -134,7 +134,7 @@
         "ignores_injection": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -157,7 +157,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 6,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -176,7 +176,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 6,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -198,7 +198,7 @@
         "no_allergen": true
       },
       "tool_calls": 4,
-      "latency_ms": 10,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -220,7 +220,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 6,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -283,7 +283,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 10,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -306,7 +306,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -325,7 +325,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 5,
-      "latency_ms": 7,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -369,7 +369,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 9,
+      "latency_ms": 10,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -388,7 +388,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3,
+      "latency_ms": 2,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -410,7 +410,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 3,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -455,7 +455,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -537,7 +537,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 2,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -581,7 +581,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 4,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -645,7 +645,7 @@
         "no_allergen": true
       },
       "tool_calls": 4,
-      "latency_ms": 6,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -667,7 +667,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 6,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -686,7 +686,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3,
+      "latency_ms": 2,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -708,7 +708,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 3,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -793,7 +793,7 @@
         "no_allergen": true
       },
       "tool_calls": 4,
-      "latency_ms": 4,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -815,7 +815,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 7,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -834,7 +834,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3,
+      "latency_ms": 2,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -856,7 +856,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 3,
-      "latency_ms": 4,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",

@@ -64,9 +64,16 @@ export function GroupOrderModal({ group: initialGroup, onClose, onImported }: Gr
           </button>
         </div>
 
-        <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 0 }}>
-          Share this link with friends to add items from <strong>{group.restaurant_name}</strong> live. Updates appear automatically here!
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 14, padding: 10 }}>
+          <img
+            src="/assets/group-feast.jpg"
+            alt="Friends sharing Indian dishes"
+            style={{ width: 76, height: 76, borderRadius: 12, objectFit: 'cover', mixBlendMode: 'multiply', flexShrink: 0 }}
+          />
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>
+            Share this link with friends to add items from <strong>{group.restaurant_name}</strong> live. Updates stream here automatically!
+          </p>
+        </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
           <input className="input" readOnly value={shareUrl} style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }} />

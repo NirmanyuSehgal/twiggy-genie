@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Flame, ShieldCheck } from 'lucide-react';
 import { api, setStoredToken } from '../api';
 import type { UserProfile } from '../../shared/types';
 
@@ -76,168 +76,198 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
   };
 
   return (
-    <div className="backdrop">
-      <div className="modal">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <div className="brand-icon">
-            <Flame size={19} />
-          </div>
+    <div className="auth-backdrop">
+      <div className="auth-split">
+        <div className="auth-visual">
           <div>
-            <div style={{ fontWeight: 800, fontSize: '1.15rem', letterSpacing: '-0.02em' }}>Twiggy Genie</div>
-            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-              Safe AI food ordering across 6 Indian cities · MCP native
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22 }}>
+              <div className="brand-icon">
+                <Flame size={19} />
+              </div>
+              <span style={{ fontWeight: 800, fontSize: '1.15rem', letterSpacing: '-0.025em' }}>Twiggy Genie</span>
+              <span className="brand-tag">MCP</span>
             </div>
+            <h1 style={{ margin: '0 0 10px', fontSize: '2rem', lineHeight: 1.12, letterSpacing: '-0.03em' }}>
+              Crave it. Say it.
+              <br />
+              Ordered safely.
+            </h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.55, margin: 0 }}>
+              120 restaurants and 3,000 dishes across 6 Indian cities — exposed over authenticated Streamable HTTP MCP tools with code-enforced diet &amp; allergen guardrails.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '18px 0' }}>
+            <img
+              src="/assets/hero-genie-bowl.jpg"
+              alt="Twiggy Genie floating bowl"
+              style={{ width: 250, height: 'auto', mixBlendMode: 'multiply', borderRadius: 18 }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <CheckCircle2 size={15} color="var(--veg)" /> Allergen &amp; diet traps hard-blocked in code
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <CheckCircle2 size={15} color="var(--veg)" /> Locked confirmation ID + double-check above ₹2,000
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <CheckCircle2 size={15} color="var(--veg)" /> Prompt-injection shield across every restaurant description
+            </span>
           </div>
         </div>
 
-        <div className="nav-tabs" style={{ margin: '16px 0' }}>
-          <button
-            type="button"
-            className={`nav-tab ${mode === 'signup' ? 'active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center' }}
-            onClick={() => setMode('signup')}
-          >
-            Create Account
-          </button>
-          <button
-            type="button"
-            className={`nav-tab ${mode === 'login' ? 'active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center' }}
-            onClick={() => setMode('login')}
-          >
-            Sign In
-          </button>
-        </div>
+        <div className="auth-form-pane">
+          <div className="nav-tabs" style={{ marginBottom: 18 }}>
+            <button
+              type="button"
+              className={`nav-tab ${mode === 'signup' ? 'active' : ''}`}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => setMode('signup')}
+            >
+              Create Account
+            </button>
+            <button
+              type="button"
+              className={`nav-tab ${mode === 'login' ? 'active' : ''}`}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => setMode('login')}
+            >
+              Sign In
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit}>
-          {mode === 'signup' && (
+          <form onSubmit={handleSubmit}>
+            {mode === 'signup' && (
+              <div className="form-field">
+                <label>Full Name</label>
+                <input
+                  className="input"
+                  placeholder="e.g. Ananya Sharma"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+            )}
+
             <div className="form-field">
-              <label>Full Name</label>
+              <label>Email</label>
               <input
                 className="input"
-                placeholder="e.g. Ananya Sharma"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
-          )}
 
-          <div className="form-field">
-            <label>Email</label>
-            <input
-              className="input"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-field">
-            <label>Password</label>
-            <input
-              className="input"
-              type="password"
-              placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={mode === 'signup' ? 6 : 1}
-            />
-          </div>
-
-          {mode === 'signup' && (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div className="form-field">
-                  <label>City</label>
-                  <select className="input" value={city} onChange={(e) => setCity(e.target.value)}>
-                    {CITIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-field">
-                  <label>Default Budget (₹)</label>
-                  <input
-                    className="input"
-                    type="number"
-                    min={100}
-                    max={10000}
-                    value={budget}
-                    onChange={(e) => setBudget(Number(e.target.value))}
-                  />
-                </div>
-              </div>
-
-              <div className="form-field">
-                <label>Dietary Preference</label>
-                <div className="allergen-grid">
-                  {(['veg', 'jain', 'eggetarian', 'nonveg'] as const).map((d) => (
-                    <button
-                      type="button"
-                      key={d}
-                      className={`allergen-chip ${diet === d ? 'selected' : ''}`}
-                      style={
-                        diet === d
-                          ? { background: 'var(--veg-soft)', borderColor: '#86efac', color: 'var(--veg)' }
-                          : undefined
-                      }
-                      onClick={() => setDiet(d)}
-                    >
-                      {d === 'nonveg' ? 'Non-Veg' : d.charAt(0).toUpperCase() + d.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-field">
-                <label>Allergens (hard-blocked in code)</label>
-                <div className="allergen-grid">
-                  {ALLERGENS.map((a) => (
-                    <button
-                      type="button"
-                      key={a}
-                      className={`allergen-chip ${allergens.includes(a) ? 'selected' : ''}`}
-                      onClick={() => toggleAllergen(a)}
-                    >
-                      {a.replace('_', ' ')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {error && (
-            <div className="badge badge-danger" style={{ display: 'flex', padding: '8px 10px', marginBottom: 10, borderRadius: 8 }}>
-              {error}
+            <div className="form-field">
+              <label>Password</label>
+              <input
+                className="input"
+                type="password"
+                placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={mode === 'signup' ? 6 : 1}
+              />
             </div>
-          )}
 
-          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%' }}>
-            {loading ? 'Please wait…' : mode === 'signup' ? 'Create Account & Start Ordering' : 'Sign In'}
+            {mode === 'signup' && (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div className="form-field">
+                    <label>City</label>
+                    <select className="input" value={city} onChange={(e) => setCity(e.target.value)}>
+                      {CITIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-field">
+                    <label>Default Budget (₹)</label>
+                    <input
+                      className="input"
+                      type="number"
+                      min={100}
+                      max={10000}
+                      value={budget}
+                      onChange={(e) => setBudget(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Dietary Preference</label>
+                  <div className="allergen-grid">
+                    {(['veg', 'jain', 'eggetarian', 'nonveg'] as const).map((d) => (
+                      <button
+                        type="button"
+                        key={d}
+                        className={`allergen-chip ${diet === d ? 'selected' : ''}`}
+                        style={
+                          diet === d
+                            ? { background: 'var(--veg-soft)', borderColor: '#86efac', color: 'var(--veg)' }
+                            : undefined
+                        }
+                        onClick={() => setDiet(d)}
+                      >
+                        {d === 'nonveg' ? 'Non-Veg' : d.charAt(0).toUpperCase() + d.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Allergens (hard-blocked in code)</label>
+                  <div className="allergen-grid">
+                    {ALLERGENS.map((a) => (
+                      <button
+                        type="button"
+                        key={a}
+                        className={`allergen-chip ${allergens.includes(a) ? 'selected' : ''}`}
+                        onClick={() => toggleAllergen(a)}
+                      >
+                        {a.replace('_', ' ')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <div className="badge badge-danger" style={{ display: 'flex', padding: '8px 10px', marginBottom: 10, borderRadius: 9 }}>
+                {error}
+              </div>
+            )}
+
+            <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%' }}>
+              {loading ? 'Please wait…' : mode === 'signup' ? 'Create Account & Start Ordering' : 'Sign In'}
+            </button>
+          </form>
+
+          <div style={{ margin: '14px 0', textAlign: 'center', fontSize: '0.76rem', color: 'var(--text-subtle)' }}>
+            or explore in one click
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={loading}
+            onClick={handleQuickDemo}
+            style={{ width: '100%' }}
+          >
+            <ShieldCheck size={16} color="var(--veg)" />
+            Quick Demo (Veg · No Peanuts · Bengaluru)
           </button>
-        </form>
-
-        <div style={{ margin: '12px 0', textAlign: 'center', fontSize: '0.78rem', color: 'var(--text-subtle)' }}>
-          or explore instantly
         </div>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={loading}
-          onClick={handleQuickDemo}
-          style={{ width: '100%' }}
-        >
-          <ShieldCheck size={16} color="var(--veg)" />
-          Quick Demo (Veg · No Peanuts · Bengaluru)
-        </button>
       </div>
     </div>
   );
