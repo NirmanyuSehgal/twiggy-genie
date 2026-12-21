@@ -6,3 +6,6 @@ data/
 .DS_Store
 *.log
 *.zip
+# Duplicate CSV exports & internal dataset notes (app seeds from JSON files)
+twiggy_genie_v1/*.csv
+twiggy_genie_v1/README.md
