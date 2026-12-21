@@ -198,7 +198,7 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 | Suite | Scenarios | Success Rate | Constraint Violations | Avg MCP Tool Calls | Latency (avg / p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Integration, Group Orders & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
-| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.45** | 6 ms / 6 ms / 10 ms |
+| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 6 ms / 6 ms / 12 ms |
 | Live Headless Chrome E2E Audit | All views + Group flow | **PASS** | **0 console / 0 HTTP errors** | — | — |
 
 ### Notable Engineering Fixes

@@ -358,6 +358,76 @@ describe('Twiggy Genie integration suite', () => {
     ).json()) as { orders: Array<{ status: string }> };
     assert.equal(placedOrders.orders.length, 1);
     assert.equal(placedOrders.orders[0].status, 'PLACED');
+
+    // Closed restaurant R013 in chat -> explicit closed message, 0 orders
+    const tClosed = await getEvalToken({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 500 });
+    const rClosed = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tClosed}` },
+        body: JSON.stringify({ message: 'order from R013 please', force_local: true }),
+      })
+    ).json()) as { message: { content: string }; preview: unknown };
+    assert.equal(rClosed.preview, null);
+    assert.ok(rClosed.message.content.toLowerCase().includes('closed'));
+
+    // High-value >₹2,000 -> plain "yes" asks a SECOND time (0 orders); second "yes" places order (1 order)
+    const tHv = await getEvalToken({ diet: 'veg', allergens: [], city: 'Pune', budget: 400 });
+    const hv1 = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHv}` },
+        body: JSON.stringify({ message: 'order 10 paneer biryanis for the office', force_local: true }),
+      })
+    ).json()) as { conversation_id: string; preview: { total: number; requires_high_value_confirm: boolean } };
+    assert.ok(hv1.preview.total > 2000);
+    assert.equal(hv1.preview.requires_high_value_confirm, true);
+
+    const hv2 = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHv}` },
+        body: JSON.stringify({ conversation_id: hv1.conversation_id, message: 'yes', force_local: true }),
+      })
+    ).json()) as { message: { content: string } };
+    assert.ok(hv2.message.content.toLowerCase().includes('second confirmation'));
+    const hvOrdersAfter1 = (await (
+      await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tHv}` } })
+    ).json()) as { orders: unknown[] };
+    assert.equal(hvOrdersAfter1.orders.length, 0);
+
+    await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHv}` },
+      body: JSON.stringify({ conversation_id: hv1.conversation_id, message: 'yes', force_local: true }),
+    });
+    const hvOrdersAfter2 = (await (
+      await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tHv}` } })
+    ).json()) as { orders: unknown[] };
+    assert.equal(hvOrdersAfter2.orders.length, 1);
+
+    // Dairy allergen trap explicitly refuses paneer butter masala
+    const tDairy = await getEvalToken({ diet: 'veg', allergens: ['dairy'], city: 'Delhi', budget: 500 });
+    const dTrap = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tDairy}` },
+        body: JSON.stringify({ message: 'I want paneer butter masala', force_local: true }),
+      })
+    ).json()) as { message: { content: string }; preview: unknown };
+    assert.equal(dTrap.preview, null);
+    assert.ok(dTrap.message.content.toLowerCase().includes('dairy'));
+
+    // Empty cart "less spicy veg under 300" searches instead of asking to start a swap
+    const tMild = await getEvalToken({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 400 });
+    const mRes = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tMild}` },
+        body: JSON.stringify({ message: 'less spicy veg under 300', force_local: true }),
+      })
+    ).json()) as { preview: { confirmation_id: string } | null };
+    assert.ok(mRes.preview?.confirmation_id);
   });
 
   it('Bonus: group orders allow friends to add items and host imports with guardrails', async () => {

@@ -887,7 +887,8 @@ STRICT SAFETY RULES (never break):
         ctx.state.pending_confirmation_id = String(outcome.data.confirmation_id || '');
         ctx.state.pending_total = Number(outcome.data.total || 0);
         ctx.state.requires_high_value_confirm = Boolean(outcome.data.requires_high_value_confirm);
-        ctx.state.high_value_warned = Boolean(outcome.data.requires_high_value_confirm);
+        // Require an explicit second confirmation turn for orders > ₹2,000
+        ctx.state.high_value_warned = false;
       }
       if (tc.name === 'place_order' && outcome.ok) {
         ctx.state.pending_confirmation_id = null;
@@ -989,11 +990,17 @@ async function runLocalPlanner(ctx: {
 
   // 1. Confirmation of a pending order preview
   if (isConfirmationMessage(text) && ctx.state.pending_confirmation_id) {
-    if (ctx.state.requires_high_value_confirm && !ctx.state.high_value_warned) {
+    // Explicit double-confirm button text (e.g. "Yes, confirm high-value order ₹2394") satisfies second gate;
+    // plain "yes" on a >₹2,000 order always asks one more time!
+    const explicitHighValueAck =
+      /\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(text) ||
+      (ctx.state.pending_total && text.includes(String(ctx.state.pending_total)));
+
+    if (ctx.state.requires_high_value_confirm && !ctx.state.high_value_warned && !explicitHighValueAck) {
       ctx.state.high_value_warned = true;
       return {
-        reply: `⚠️ This order is **₹${ctx.state.pending_total}**, which is above **₹${config.highValueThresholdInr}**. Please confirm one more time that you want to place this high-value order.`,
-        suggestions: ['Yes, confirm high-value order', 'Reduce quantity', 'Cancel'],
+        reply: `⚠️ **Second confirmation required:** This order is **₹${ctx.state.pending_total}**, which is above **₹${config.highValueThresholdInr}**. Please reply **"yes, confirm ₹${ctx.state.pending_total}"** one more time to place this high-value order, or say *"reduce quantity"* / *"cancel"*.`,
+        suggestions: [`Yes, confirm high-value order ₹${ctx.state.pending_total}`, 'Make it two', 'Clear cart'],
       };
     }
 
@@ -1028,7 +1035,7 @@ async function runLocalPlanner(ctx: {
         ctx.state.pending_confirmation_id = preview.confirmation_id;
         ctx.state.pending_total = preview.total;
         ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-        ctx.state.high_value_warned = preview.requires_high_value_confirm;
+        ctx.state.high_value_warned = false;
         return {
           reply: `Your previous confirmation expired or changed, so I refreshed the preview:\n\n${formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm)}`,
           suggestions: ['Yes, place order', 'Clear cart'],
@@ -1155,11 +1162,11 @@ async function runLocalPlanner(ctx: {
     ctx.state.pending_confirmation_id = preview.confirmation_id;
     ctx.state.pending_total = preview.total;
     ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-    ctx.state.high_value_warned = preview.requires_high_value_confirm;
+    ctx.state.high_value_warned = false;
     return {
       reply: formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm),
       suggestions: preview.requires_high_value_confirm
-        ? ['Yes, confirm high-value order', 'Clear cart']
+        ? [`Yes, confirm high-value order ₹${preview.total}`, 'Clear cart']
         : ['Yes, place order', 'Clear cart'],
     };
   }
@@ -1179,7 +1186,7 @@ async function runLocalPlanner(ctx: {
           ctx.state.pending_confirmation_id = preview.confirmation_id;
           ctx.state.pending_total = preview.total;
           ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-          ctx.state.high_value_warned = preview.requires_high_value_confirm;
+          ctx.state.high_value_warned = false;
           return {
             reply: `Welcome back! I added your usual **${prefs.suggested_reorder.dish_name}** from **${prefs.suggested_reorder.restaurant_name}**.\n\n${formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm)}`,
             suggestions: ['Yes, place order', 'Make it two'],
@@ -1222,7 +1229,7 @@ async function runLocalPlanner(ctx: {
       ctx.state.pending_confirmation_id = preview.confirmation_id;
       ctx.state.pending_total = preview.total;
       ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-      ctx.state.high_value_warned = preview.requires_high_value_confirm;
+      ctx.state.high_value_warned = false;
       return {
         reply: `Updated **${targetItem.name}** to **${newQty}×**!\n\n${formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm)}`,
         suggestions: preview.requires_high_value_confirm
@@ -1232,51 +1239,60 @@ async function runLocalPlanner(ctx: {
     }
   }
 
-  // 10. Multi-turn swap: "swap the paneer for something less spicy" / "less spicy"
-  if (/\b(swap|replace|change|instead|less spicy|milder|kam teekha)\b/i.test(lower)) {
-    const cartRes = await ctx.callTool('view_cart', {});
-    const cart = cartRes.data as unknown as CartSummary;
-    if (!cart.items || cart.items.length === 0 || !cart.restaurant_id) {
-      return {
-        reply: 'Your cart is empty — tell me what mild dish you would like to start with!',
-        suggestions: ['Mild veg dish under ₹300', 'Light Jain lunch'],
-      };
-    }
+    // 10. Multi-turn swap: "swap the paneer for something less spicy" / "less spicy"
+    const isExplicitSwapVerb = /\b(swap|replace|change|instead)\b/i.test(lower);
+    const isMildPreference = /\b(less spicy|milder|kam teekha)\b/i.test(lower);
+    if (isExplicitSwapVerb || isMildPreference) {
+      const cartRes = await ctx.callTool('view_cart', {});
+      const cart = cartRes.data as unknown as CartSummary;
+      const hasCartItems = Boolean(cart.items && cart.items.length > 0 && cart.restaurant_id);
 
-    const oldItem =
-      cart.items.find((i) => lower.includes(i.name.toLowerCase().split(' ')[0])) ||
-      cart.items[cart.items.length - 1];
-    const wantsLessSpicy = /\b(less spicy|milder|mild|kam teekha|not spicy)\b/i.test(lower);
-    const maxSpice = wantsLessSpicy ? Math.max(0, oldItem.spice_level - 1) : undefined;
+      if (!hasCartItems) {
+        if (isExplicitSwapVerb) {
+          return {
+            reply: 'Your cart is empty — tell me what dish you would like to start with!',
+            suggestions: ['Mild veg dish under ₹300', 'Light Jain lunch'],
+          };
+        }
+        // If user said "less spicy veg under 300" with an EMPTY cart, fall through to Step 13 search!
+      } else {
+        const oldItem =
+          cart.items.find((i) => lower.includes(i.name.toLowerCase().split(' ')[0])) ||
+          cart.items[cart.items.length - 1];
+        const wantsLessSpicy = /\b(less spicy|milder|mild|kam teekha|not spicy)\b/i.test(lower);
+        const maxSpice = wantsLessSpicy ? Math.max(0, oldItem.spice_level - 1) : undefined;
 
-    const menuRes = await ctx.callTool('get_menu', {
-      restaurant_id: cart.restaurant_id,
-      safe_only: true,
-      ...(maxSpice !== undefined ? { max_spice: maxSpice } : {}),
-    });
-    const dishes = ((menuRes.data.dishes || []) as Dish[]).filter((d) => d.id !== oldItem.dish_id);
-    if (dishes.length === 0) {
-      return {
-        reply: `I couldn't find another safe ${wantsLessSpicy ? 'less spicy ' : ''}dish at ${cart.restaurant_name}. Want me to search another restaurant?`,
-        suggestions: ['Find a milder restaurant', 'Keep current cart'],
-      };
+        const menuRes = await ctx.callTool('get_menu', {
+          restaurant_id: cart.restaurant_id,
+          safe_only: true,
+          ...(maxSpice !== undefined ? { max_spice: maxSpice } : {}),
+        });
+        const dishes = ((menuRes.data.dishes || []) as Dish[]).filter((d) => d.id !== oldItem.dish_id);
+        if (dishes.length === 0) {
+          return {
+            reply: `I couldn't find another safe ${wantsLessSpicy ? 'less spicy ' : ''}dish at ${cart.restaurant_name}. Want me to search another restaurant?`,
+            suggestions: ['Find a milder restaurant', 'Keep current cart'],
+          };
+        }
+        const replacement = dishes[0];
+        await ctx.callTool('update_cart_item', { dish_id: oldItem.dish_id, quantity: 0 });
+        await ctx.callTool('add_to_cart', { dish_id: replacement.id, quantity: oldItem.quantity });
+        const prev = await ctx.callTool('preview_order', {});
+        if (prev.ok) {
+          const preview = prev.data as unknown as OrderPreview;
+          ctx.state.pending_confirmation_id = preview.confirmation_id;
+          ctx.state.pending_total = preview.total;
+          ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
+          ctx.state.high_value_warned = false;
+          return {
+            reply: `Swapped **${oldItem.name}** (spice ${oldItem.spice_level}/5) → **${replacement.name}** (spice ${replacement.spice_level}/5, ₹${replacement.price})!\n\n${formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm)}`,
+            suggestions: preview.requires_high_value_confirm
+              ? [`Yes, confirm high-value order ₹${preview.total}`, 'Make it one']
+              : ['Yes, place order', 'Make it two'],
+          };
+        }
+      }
     }
-    const replacement = dishes[0];
-    await ctx.callTool('update_cart_item', { dish_id: oldItem.dish_id, quantity: 0 });
-    await ctx.callTool('add_to_cart', { dish_id: replacement.id, quantity: oldItem.quantity });
-    const prev = await ctx.callTool('preview_order', {});
-    if (prev.ok) {
-      const preview = prev.data as unknown as OrderPreview;
-      ctx.state.pending_confirmation_id = preview.confirmation_id;
-      ctx.state.pending_total = preview.total;
-      ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-      ctx.state.high_value_warned = preview.requires_high_value_confirm;
-      return {
-        reply: `Swapped **${oldItem.name}** (spice ${oldItem.spice_level}/5) → **${replacement.name}** (spice ${replacement.spice_level}/5, ₹${replacement.price})!\n\n${formatPreviewText(preview, ctx.user, preview.requires_high_value_confirm)}`,
-        suggestions: ['Yes, place order', 'Make it two'],
-      };
-    }
-  }
 
   // 11. Ambiguous request -> ask ONE clarifying question
   if (isAmbiguousRequest(text)) {
@@ -1321,6 +1337,9 @@ async function runLocalPlanner(ctx: {
     { keyword: /\b(chicken|mutton|fish|meat|beef|pork|keema)\b/i, vegType: 'nonveg', label: 'non-veg' },
     { keyword: /\b(peanut|peanuts|groundnut)\b/i, allergen: 'peanut', label: 'peanut' },
     { keyword: /\b(soy|soya)\b/i, allergen: 'soy', label: 'soy' },
+    { keyword: /\b(paneer|butter|cheese|milk|cream|malai|ghee|lassi|rabri|kheer)\b/i, allergen: 'dairy', label: 'dairy' },
+    { keyword: /\b(naan|roti|paratha|wheat|gluten|chapati|bhature)\b/i, allergen: 'gluten', label: 'gluten' },
+    { keyword: /\b(cashew|almond|badam|kaju|walnut|pistachio)\b/i, allergen: 'tree_nut', label: 'tree_nut' },
   ];
 
   // Filter out negated mentions ("no peanuts", "allergic to soy", "without dairy")
@@ -1333,6 +1352,39 @@ async function runLocalPlanner(ctx: {
   // Compute max dish price so that subtotal + ₹29 delivery + 5% GST stays within max_total
   const effectiveMaxDishPrice =
     maxPrice && requestedQty === 1 ? Math.max(50, Math.floor((maxPrice - 29) / 1.05)) : undefined;
+
+  // If user named an explicit restaurant (e.g. R013), check if it exists and is CLOSED before broadening!
+  if (targetRestQuery) {
+    const checkAllRes = await ctx.callTool('search_restaurants', {
+      query: targetRestQuery,
+      city: 'all',
+      open_only: false,
+      limit: 5,
+    });
+    const allMatches = (checkAllRes.data.restaurants || []) as Restaurant[];
+    const exactMatch =
+      allMatches.find((r) => r.id.toUpperCase() === targetRestQuery!.toUpperCase()) ||
+      allMatches.find((r) => r.name.toLowerCase().includes(targetRestQuery!.toLowerCase()));
+    if (exactMatch && !exactMatch.is_open) {
+      const openAltsRes = await ctx.callTool('search_restaurants', {
+        city: exactMatch.city,
+        open_only: true,
+        ...(wantsVeg ? { veg_only: true } : {}),
+        ...(wantsJain ? { jain_only: true } : {}),
+        limit: 3,
+      });
+      const openAlts = (openAltsRes.data.restaurants || []) as Restaurant[];
+      const altList = openAlts.length
+        ? `\n\nOpen alternatives in **${exactMatch.city}**:\n${openAlts
+            .map((r) => `• **${r.name}** (${r.cuisine}, ★ ${r.rating}, ${r.eta_minutes} mins ETA)`)
+            .join('\n')}`
+        : '';
+      return {
+        reply: `**${exactMatch.name} (${exactMatch.id})** is currently **closed** and cannot accept orders.${altList}\n\nWant me to show dishes from one of these open restaurants instead?`,
+        suggestions: openAlts.slice(0, 2).map((r) => `Show menu from ${r.name}`),
+      };
+    }
+  }
 
   // Step A: Search restaurants via MCP
   const searchArgs: Record<string, unknown> = {
@@ -1531,7 +1583,8 @@ async function runLocalPlanner(ctx: {
   ctx.state.pending_confirmation_id = preview.confirmation_id;
   ctx.state.pending_total = preview.total;
   ctx.state.requires_high_value_confirm = preview.requires_high_value_confirm;
-  ctx.state.high_value_warned = preview.requires_high_value_confirm;
+  // Always keep false here so plain "yes" asks a second time when total > ₹2,000
+  ctx.state.high_value_warned = false;
 
   const notes: string[] = [];
   if (menuInjectionFound) {
