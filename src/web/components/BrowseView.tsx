@@ -77,9 +77,13 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
       const e = err as Error & { code?: string };
       if (e.code === 'DIFFERENT_RESTAURANT') {
         if (window.confirm(`${e.message}\n\nReplace your cart with ${dish.name}?`)) {
-          await api.addToCart(dish.id, 1, true);
-          showToast(`Cart replaced with ${dish.name}!`);
-          onCartChanged();
+          try {
+            await api.addToCart(dish.id, 1, true);
+            showToast(`Cart replaced with ${dish.name}!`);
+            onCartChanged();
+          } catch (replaceErr) {
+            showToast(replaceErr instanceof Error ? replaceErr.message : 'Could not replace cart', 'err');
+          }
         }
         return;
       }

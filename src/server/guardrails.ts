@@ -130,8 +130,7 @@ export function findAllergenConflicts(userAllergens: string[], dishAllergens: st
       if (ua === 'peanut' && /\b(peanut|peanuts|groundnut)\b/.test(lower)) conflicts.add(ua);
       if (ua === 'tree_nut' && /\b(cashew|almond|pistachio|walnut|badam|kaju)\b/.test(lower)) conflicts.add(ua);
       if (ua === 'dairy' && /\b(paneer|cheese|butter|malai|milk|cream|ghee|lassi|rabri|kheer|ice cream)\b/.test(lower)) {
-        // Only treat name-based dairy conflict if dish declares dairy or is unambiguously dairy
-        if (normalizedDish.has('dairy')) conflicts.add(ua);
+        conflicts.add(ua);
       }
     }
   }

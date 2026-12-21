@@ -206,6 +206,16 @@ export function ChatPane({
     'Order 10 paneer biryanis for the office',
   ];
 
+  // Keep the confirmation card & suggestion chips pinned to the latest assistant turn
+  // even when a live SSE order status pill (system_event) arrives afterward.
+  let lastAssistantIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'assistant') {
+      lastAssistantIdx = i;
+      break;
+    }
+  }
+
   return (
     <section className="chat-pane">
       <div className="chat-subbar">
@@ -287,7 +297,7 @@ export function ChatPane({
               )}
               <RichMessage text={m.content} />
 
-              {m.role === 'assistant' && m.preview && idx === messages.length - 1 && (
+              {m.role === 'assistant' && m.preview && idx === lastAssistantIdx && (
                 <div className={`preview-card ${m.preview.requires_high_value_confirm ? 'high-value' : ''}`}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -331,7 +341,7 @@ export function ChatPane({
                 </div>
               )}
 
-              {m.role === 'assistant' && m.suggestions && m.suggestions.length > 0 && idx === messages.length - 1 && (
+              {m.role === 'assistant' && m.suggestions && m.suggestions.length > 0 && idx === lastAssistantIdx && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                   {m.suggestions.map((s) => (
                     <button key={s} type="button" className="chip" style={{ fontSize: '0.74rem', padding: '5px 11px' }} onClick={() => submit(s)}>

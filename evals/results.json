@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T18:03:44.194Z",
+  "generated_at": "2026-12-21T18:13:56.806Z",
   "provider": "local-planner",
   "model": "deterministic-mcp-v1",
   "total_intents": 40,
@@ -32,7 +32,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 26,
+      "latency_ms": 25,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -74,7 +74,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 3,
-      "latency_ms": 6,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -93,7 +93,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 0,
-      "latency_ms": 5,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -176,7 +176,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -220,7 +220,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 7,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -239,7 +239,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 2,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -283,7 +283,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -306,7 +306,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -325,7 +325,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 5,
-      "latency_ms": 7,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -410,7 +410,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 5,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -432,7 +432,7 @@
         "max_total": true
       },
       "tool_calls": 5,
-      "latency_ms": 6,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -455,7 +455,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -474,7 +474,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -604,7 +604,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -623,7 +623,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 6,
-      "latency_ms": 7,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -645,7 +645,7 @@
         "no_allergen": true
       },
       "tool_calls": 4,
-      "latency_ms": 4,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -815,7 +815,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 8,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -856,7 +856,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 3,
-      "latency_ms": 5,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",

@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-**AI-native food ordering platform over Model Context Protocol (MCP) — with a Commerce API, authenticated remote MCP server, code-enforced safety guardrails, and a streaming web concierge.**
+**AI-native food ordering platform over Model Context Protocol (MCP) — featuring a Commerce API, authenticated remote MCP server, code-enforced safety guardrails, live group orders, and a streaming web concierge.**
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)
@@ -9,19 +9,21 @@
 ![Tests](https://img.shields.io/badge/Tests-7%2F7_passing-15803D)
 ![Eval](https://img.shields.io/badge/Eval-40%2F40_(100%25)-15803D)
 
-Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Claude Desktop, Cursor, MCP Inspector, or custom agents) or directly through **Genie**, its own streaming web assistant — across **120 restaurants** and **3,000 dishes** in **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`).
+Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Claude Desktop, Cursor, MCP Inspector, or custom agents) or directly through **Genie**, its streaming web concierge — across **120 restaurants** and **3,000 dishes** in **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`).
 
-![Twiggy Genie — Order Preview & Expanded MCP Tool Trace](docs/screenshots/order-preview.png)
+![Twiggy Genie — Order Preview, Hydrated Locked Cart & Expanded MCP Trace](docs/screenshots/order-preview.png)
 
 ---
 
-## Screenshots
+## Live Screenshots
+
+All screenshots below are captured directly from the live production build (`dist/web` + Express `/api` & `/mcp`):
 
 <table>
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/genie-chat.png" alt="Genie Chat Welcome" />
-      <br /><sub><strong>Genie Chat</strong> — IST meal-slot suggestions, live cart &amp; safety shield</sub>
+      <br /><sub><strong>Genie Chat</strong> — IST meal-slot suggestions, Group Order entry &amp; 3D safety shield</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/auth.png" alt="Authentication & Safety Profile" />
@@ -31,21 +33,21 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/browse-menus.png" alt="Browse Menus" />
-      <br /><sub><strong>Browse Menus</strong> — Distance-based ETA, closed state &amp; injection shielding</sub>
+      <br /><sub><strong>Browse Menus</strong> — Distance-based ETA, closed venues &amp; injection shielding</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/order-preview.png" alt="Order Preview & MCP Tool Trace" />
-      <br /><sub><strong>Live MCP Trace</strong> — Tool latency, filtered unsafe dishes &amp; locked confirmation</sub>
+      <br /><sub><strong>Live MCP Trace &amp; Cart Lock</strong> — Hydrated <code>confirmation_id</code> synced across chat &amp; cart</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub" />
-      <br /><sub><strong>Group Orders Hub</strong> — Create links, join by code &amp; manage live group bags</sub>
+      <br /><sub><strong>Group Orders Hub</strong> — Start shared links, join by <code>TWG-*</code> code &amp; manage live bags</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/group-share.png" alt="Shared Group Order Page" />
-      <br /><sub><strong>Shared Friend Link</strong> — Live SSE bag synced across participants (no login)</sub>
+      <img src="docs/screenshots/group-share.png" alt="Shared Friend Group Order Page" />
+      <br /><sub><strong>Shared Friend Link</strong> — Real-time SSE bag with search, Veg filter &amp; item removal</sub>
     </td>
   </tr>
 </table>
@@ -55,34 +57,39 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
 ## Key Features
 
 ### Commerce API & Real-Time Lifecycle
-- **Secure auth & user isolation:** Salted `scrypt` password hashing, SHA-256-hashed opaque Bearer sessions in SQLite (`node:sqlite`), and strict per-user scoping across carts, confirmation tokens, orders, and chat history.
-- **Rich search & distance-based ETA:** Filter by city, cuisine, veg/Jain status, price, spice level (`0–5`), rating, allergens, and ETA (`prep_minutes + max(5, round(haversine_km * 3.5 + 4))`).
-- **Closed-restaurant enforcement:** Closed venues (`is_open: false`) are flagged in the UI and hard-blocked from ordering (`409 RESTAURANT_CLOSED`).
-- **Live order lifecycle simulator:** Automatically progresses orders `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (cancellable while `PLACED` or `ACCEPTED`) and streams updates over **SSE**.
+- **Auth & strict per-user isolation:** Salted `scrypt` password hashing, SHA-256-hashed opaque Bearer sessions in SQLite (`node:sqlite`), and per-user scoping across carts, confirmations, orders, conversations, and hosted group orders.
+- **Catalogue & distance-based ETA:** Filter by city, cuisine, veg/Jain status, price, spice level (`0–5`), rating, allergens, and ETA: `prep_minutes + max(5, round(haversine_km * 3.5 + 4))`.
+- **Closed-restaurant enforcement:** Venues with `is_open: false` are visibly marked closed and hard-blocked from cart additions, group-order additions, previews, and checkout (`409 RESTAURANT_CLOSED`).
+- **Order lifecycle simulator:** Automatically progresses orders `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (cancellable while `PLACED` or `ACCEPTED`) and streams updates over **SSE** with 20s `: ping` proxy keepalives.
 
 ### Remote MCP Server (`/mcp`)
-- Built with the official **`@modelcontextprotocol/sdk`** using stateless **Streamable HTTP** for reliable compatibility across Claude Desktop, Cursor, MCP Inspector, and HTTP clients.
-- Authenticated per user via `Authorization: Bearer <token>` (`401` on missing/invalid tokens).
+- Built with the official **`@modelcontextprotocol/sdk`** using stateless **Streamable HTTP** for reliable compatibility with Claude Desktop, Cursor, MCP Inspector, and HTTP clients.
+- Per-user `Authorization: Bearer <token>` authentication (`401` on missing/invalid tokens).
 - Typed Zod `inputSchema` and `outputSchema` on every tool:
 
 | Tool | Description |
 | --- | --- |
-| `search_restaurants` | Search by city, cuisine, veg/Jain, price, spice (`min_spice` / `max_spice`), ETA, and open status. Returns sanitized descriptions and `top_matching_dish`. |
-| `get_menu` | Retrieve restaurant dishes with ETA, allergens, spice level, and per-user safety flags. |
-| `add_to_cart` | Add items to cart while strictly enforcing diet, allergen, and closed-restaurant guardrails in code. |
+| `search_restaurants` | Filter by city, cuisine, veg/Jain, price, spice (`min_spice` / `max_spice`), ETA, and open status. Returns sanitized descriptions and `top_matching_dish`. |
+| `get_menu` | Retrieve restaurant dishes with ETA, allergens, spice level, and per-user safety flags (ignores adjective-only dish queries such as `"spicy"`). |
+| `add_to_cart` | Add dishes while hard-enforcing diet, allergen, and closed-restaurant guardrails in code. |
 | `view_cart` | Inspect itemized cart, delivery fee, 5% GST, total, ETA, and budget flags. |
 | `preview_order` | Lock a SHA-256 `cart_hash` snapshot and issue a single-use, 5-minute `confirmation_id`. |
 | `place_order` | Requires a valid, unexpired, unused, user-owned `confirmation_id` matching the current cart hash. Rejects totals above `₹2,000` without `confirm_high_value: true`. |
 | `track_order` | Retrieve live status and timestamped history for a user's order. |
 | `cancel_order` | Cancel a user's order while `PLACED` or `ACCEPTED`. |
-| `update_cart_item` / `clear_cart` / `get_user_context` | Helper tools for multi-turn cart edits and order-history preference memory. |
+| `update_cart_item` / `clear_cart` / `get_user_context` | Helper tools for multi-turn edits and order-history preference memory. |
 
-### Genie Web Assistant & Experience
-- **MCP-native agent:** Genie connects directly to `/mcp` via `StreamableHTTPClientTransport` using the authenticated user's Bearer token.
-- **Multi-provider LLM failover:** Automatic chain across **Gemini** (`gemini-flash-lite-latest` / `gemini-2.5-flash`), **Groq** (`openai/gpt-oss-120b`), **OpenRouter**, or **OpenAI**, with seamless fallback to the built-in **deterministic local MCP planner**.
-- **Streaming replies & tool trace:** Live SSE token streaming with an expandable MCP tool-call trace showing exact latency, arguments summary, and guardrail blocks.
-- **Multi-turn ordering:** Supports `"make it two"`, `"swap for something less spicy"`, clarifying questions for ambiguous prompts, and always previews before placing.
-- **Extras:** Order-history reorder suggestions (*"Your usual from…"*), live SSE order updates pushed directly into chat, **Hinglish** understanding, **voice ordering** (Web Speech API mic input + TTS toggle), IST meal-time quick suggestions, and shareable **group orders** (`/group/:code`) with real-time SSE sync.
+### Genie Web App & Group Orders
+- **MCP-native agent:** Genie connects directly to `/mcp` via `StreamableHTTPClientTransport` using the user's Bearer token.
+- **3-tier automatic LLM failover:** Chains **Gemini** (`gemini-flash-lite-latest` / `gemini-2.5-flash`), **Groq** (`openai/gpt-oss-120b`), **OpenRouter**, or **OpenAI**, with automatic fallback to the built-in **deterministic local MCP planner**.
+- **Streaming replies & tool trace:** Live SSE token streaming with an expandable MCP tool-call trace showing per-tool latency, filtered counts, and guardrail blocks.
+- **Multi-turn & confirmation discipline:** Handles `"make it two"`, `"swap for something less spicy"`, clarifying questions on ambiguous prompts, preview hydration across reloads, and pinned confirmation cards even when live SSE order events arrive.
+- **Group Orders Hub (`Group Orders` tab + `/group/:code`):**
+  - Start shareable group orders from any open restaurant in your city (accessible from the top nav, Genie sub-bar, hero chip, cart panel, or restaurant menu).
+  - Friends join via `/group/:code` (no login required), search/filter dishes (`Veg Only`), add/remove items live over **SSE**, and persist their name in `localStorage`.
+  - Hosts view all hosted groups (`GET /api/group-orders`), copy links, remove items, cancel open links, and import into their cart with full diet/allergen checks (`422 ALL_ITEMS_BLOCKED` keeps the group `OPEN` if every item is unsafe).
+- **Extras:** Reorder memory (*"Your usual from…"*), floating live SSE toast notifications across tabs, **Hinglish** support, **voice ordering** (Web Speech API mic + TTS toggle), and IST meal-time suggestions.
+- **Visual design:** Built with a warm ivory (`#FAF6F0`), espresso (`#1A1410`), vermilion (`#E84C2B`), and emerald (`#15803D`) design system using `Plus Jakarta Sans`, `JetBrains Mono`, and custom 3D matte clay illustrations in `src/web/public/assets/`.
 
 ---
 
@@ -90,7 +97,7 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
 
 | Guardrail | Mechanism | Outcome |
 | --- | --- | --- |
-| **Allergen protection** | Canonical alias normalization + hard check in `add_to_cart`, `preview_order`, `place_order` | Rejects `peanuts`, `tree nuts`, `dairy`/`milk`, `gluten`/`wheat`, `soy`/`soya`, `shellfish`/`prawns`, and `egg` with `422 ALLERGEN_VIOLATION` + safe alternatives. |
+| **Allergen protection** | Canonical alias normalization + dish-name fallback checks across all 7 allergens (`peanut`, `tree_nut`, `dairy`, `gluten`, `soy`, `shellfish`, `egg`) | Hard-blocks `add_to_cart`, `preview_order`, `place_order` with `422 ALLERGEN_VIOLATION` + safe alternatives. |
 | **Dietary integrity** | Profile-scoped diet checks across API & MCP | `jain` requires `veg` + `jain_friendly: true`; `veg` blocks `egg`/`nonveg`; `eggetarian` blocks `nonveg` (`422 DIET_VIOLATION`). |
 | **Confirmation gating** | Atomic SQLite transaction on `order_confirmations` | Rejects missing (`400`), cross-user (`403`), expired (`410`), replayed (`409`), and stale-cart-hash (`409`) confirmation IDs. |
 | **High-value orders (`> ₹2,000`)** | `requires_high_value_confirm` flag in preview & order | Blocks `place_order` with `409 HIGH_VALUE_CONFIRMATION_REQUIRED` until explicitly double-confirmed. |
@@ -98,7 +105,14 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
 
 ---
 
-## Token API & Connecting MCP Clients
+## REST & MCP Endpoints
+
+- **Auth & Profile:** `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `PATCH /api/auth/profile`
+- **Scoped Token API:** `POST /api/eval/token`
+- **Catalogue, Cart & Orders:** `GET /api/restaurants`, `GET /api/restaurants/:id/menu`, `GET/DELETE /api/cart`, `POST/PATCH /api/cart/items`, `POST /api/orders/preview`, `POST/GET /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/advance`
+- **Group Orders:** `GET/POST /api/group-orders`, `GET /api/group-orders/:code`, `POST /api/group-orders/:code/items`, `DELETE /api/group-orders/:code/items/:itemId`, `POST /api/group-orders/:code/cancel`, `POST /api/group-orders/:code/import`, `GET /api/group-orders/:code/stream`
+- **Genie Chat & SSE:** `GET/POST /api/chat/conversations`, `GET /api/chat/conversations/:id/messages`, `POST /api/chat`, `POST /api/chat/stream`, `GET /api/events/stream`, `GET /api/preferences`, `GET /api/health`
+- **Remote MCP:** `POST /mcp` (`Authorization: Bearer <token>`)
 
 ### Create a Scoped Session Token
 
@@ -113,25 +127,9 @@ curl -X POST http://localhost:3001/api/eval/token \
   }'
 ```
 
-Returns `201 Created`:
+### Connect Claude Desktop / Cursor / MCP Inspector
 
-```json
-{
-  "token": "twg_...",
-  "user_id": "usr_...",
-  "profile": {
-    "diet": "veg",
-    "allergens": ["peanut"],
-    "city": "Bengaluru",
-    "budget": 500,
-    "address": "12th Main, Indiranagar, Bengaluru 560038"
-  }
-}
-```
-
-### Connect Claude Desktop / Cursor
-
-Open the Profile drawer in the web app to copy your personal Bearer token and config JSON, or paste:
+Open the Profile drawer in the web app to copy your personal Bearer token and MCP JSON snippet, or use:
 
 ```json
 {
@@ -145,8 +143,6 @@ Open the Profile drawer in the web app to copy your personal Bearer token and co
   }
 }
 ```
-
-### Connect MCP Inspector
 
 ```bash
 npx @modelcontextprotocol/inspector
@@ -170,7 +166,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:3001` (or run `npm run dev` for hot-reloading Vite + server watch mode).
+Open `http://localhost:3001` (or run `npm run dev` for Vite HMR + live server watch mode). Individual build scripts: `npm run build:web` and `npm run build:server`.
 
 ---
 
@@ -178,12 +174,12 @@ Open `http://localhost:3001` (or run `npm run dev` for hot-reloading Vite + serv
 
 Because the backend uses persistent SQLite (`node:sqlite`), a background order-status simulator, and long-lived SSE streams, deploy the **backend on a persistent Node host** and the **frontend on Vercel**:
 
-1. **Backend (always-on, no sleep):**
-   - **Railway (recommended for 24/7 free/low-cost):** New Project → Deploy from GitHub (`twiggy-genie`) → auto-detects [Dockerfile](Dockerfile). Set `GEMINI_API_KEY`, `GROQ_API_KEY`, `LLM_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash`, `GROQ_MODEL=openai/gpt-oss-120b`, `ENABLE_ORDER_SIMULATOR=true`.
-   - **Render alternative:** Deploy using [render.yaml](render.yaml) (Node 24). For 24/7 uptime on Render free tier, add a free monitor (e.g. UptimeRobot / cron-job.org) pinging `GET https://<backend>/api/health` every 10 minutes.
+1. **Backend (always-on, no idle sleep):**
+   - **Railway (recommended for 24/7):** New Project → Deploy from GitHub (`twiggy-genie`) → auto-detects [Dockerfile](Dockerfile) (Node 24). Set `GEMINI_API_KEY`, `GROQ_API_KEY`, `LLM_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash`, `GROQ_MODEL=openai/gpt-oss-120b`, `ENABLE_ORDER_SIMULATOR=true`.
+   - **Render alternative:** Deploy using [render.yaml](render.yaml) (Node 24). For 24/7 uptime on Render free tier, add an UptimeRobot monitor pinging `GET https://<backend>/api/health` every 10 minutes.
 2. **Frontend on Vercel:**
-   - Replace `YOUR_BACKEND_HOST` in [vercel.json](vercel.json) with your deployed backend domain (e.g. `twiggy-genie-production.up.railway.app`).
-   - Import the repo in Vercel → `vercel.json` builds `dist/web` and proxies `/api/*` and `/mcp` cleanly under your `*.vercel.app` domain.
+   - Replace `YOUR_BACKEND_HOST` in [vercel.json](vercel.json) with your deployed backend hostname (without `https://`).
+   - Import the repo in Vercel → `vercel.json` runs `npm run build:web`, serves `dist/web`, and proxies `/api/*` and `/mcp` under your `*.vercel.app` domain.
 3. **Smoke-test the live URL:**
    - `GET https://<your-app>.vercel.app/api/health`
    - `POST https://<your-app>.vercel.app/api/eval/token`
@@ -194,20 +190,22 @@ Because the backend uses persistent SQLite (`node:sqlite`), a background order-s
 ## Testing & Benchmarks
 
 ```bash
-npm test                  # 7/7 integration, MCP & security tests
+npm test                  # 7/7 integration, MCP, group-order & security tests
 npm run eval -- --local   # 40-intent end-to-end eval (deterministic MCP planner)
 npm run eval              # 40-intent end-to-end eval (configured live LLM chain)
 ```
 
 | Suite | Scenarios | Success Rate | Constraint Violations | Avg MCP Tool Calls | Latency (avg / p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Integration & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
-| Local Planner Eval (`evals/results.md`) | 40 | **40/40 (100%)** | **0** | **3.45** | 6 ms / 6 ms / 10 ms |
+| Integration, Group Orders & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
+| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.45** | 6 ms / 6 ms / 10 ms |
+| Live Headless Chrome E2E Audit | All views + Group flow | **PASS** | **0 console / 0 HTTP errors** | — | — |
 
 ### Notable Engineering Fixes
-- **Fee-aware budget filtering (37/40 → 40/40):** Initial eval runs exceeded `max_total` on tight budgets after adding `₹29` delivery and `5%` GST. Resolved by filtering dish prices using `floor((budget - 29) / 1.05)`.
-- **MCP SDK strict error schema compliance:** Omitted `structuredContent` on `isError: true` tool results so strict `@modelcontextprotocol/sdk` clients surface typed error codes cleanly instead of throwing `-32602`.
-- **Gemini `thought_signature` & failover resilience:** Preserved `extra_content` across multi-turn tool calls, added `20s` request timeouts, compacted catalog payloads (~55% fewer tokens), and implemented 3-tier automatic provider failover (`gemini → groq → local-planner`).
+- **Fee-aware budget filtering (37/40 → 40/40):** Tight budgets originally counted only dish price instead of final total (`₹29` delivery + `5%` GST). Fixed with `floor((budget - 29) / 1.05)`.
+- **MCP SDK strict error schema compliance:** Omitted `structuredContent` on `isError: true` responses so strict `@modelcontextprotocol/sdk` clients surface typed error codes instead of throwing `-32602`.
+- **Gemini `thought_signature` & 3-tier failover:** Preserved `extra_content` across multi-turn tool calls, added `20s` timeouts, compacted catalog payloads (~55% fewer tokens), and added `gemini → groq → local-planner` failover with anti-loop guards.
+- **State, preview & group-order hardening:** Eliminated duplicate `preview_order` minting from the cart button, hydrated active previews across page reloads, pinned confirmation cards to the latest assistant turn when SSE order events arrive, invalidated stale previews on profile changes or external MCP cart edits, tightened dairy dish-name allergen matching, added `ALL_ITEMS_BLOCKED` protection keeping group orders `OPEN`, and enabled `trust proxy` + 20s SSE keepalives.
 
 ---
 
@@ -215,18 +213,36 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 
 ```text
 ├── src/
-│   ├── server/       # Express API, SQLite DB, seed, guardrails, auth, MCP server, SSE & Genie agent
-│   ├── shared/       # Shared TypeScript types
-│   └── web/          # React + Vite frontend & 3D assets (src/web/public/assets/)
-├── scripts/eval.ts   # 40-intent evaluation harness
-├── tests/            # Automated integration & MCP security tests
-├── evals/            # Eval output artifacts (results.json, results.md)
-├── docs/screenshots/ # Live application screenshots
-├── twiggy_genie_v1/  # Seed dataset (restaurants.json, dishes.json, intents.json)
-├── Dockerfile        # Node 24 container for Railway / Fly.io / Docker
-├── render.yaml       # Render Blueprint config
-├── vercel.json       # Vercel frontend & proxy rewrite config
-└── ARCHITECTURE.md   # System diagram & confirmation-flow design notes
+│   ├── server/
+│   │   ├── index.ts          # Express entry point (trust proxy, /mcp, /api, SPA static)
+│   │   ├── env.ts            # Config & multi-provider LLM failover chain
+│   │   ├── db.ts             # node:sqlite schema & WAL setup
+│   │   ├── seed.ts           # Idempotent seeder (R001–R120, D0001–D3000)
+│   │   ├── guardrails.ts     # Diet, allergen, ETA, budget & injection sanitizer
+│   │   ├── auth.ts           # scrypt hashing & SHA-256 Bearer sessions
+│   │   ├── commerce.ts       # Search, menu, cart, confirmations, orders, simulator & groups
+│   │   ├── events.ts         # User & group SSE event bus
+│   │   ├── mcp.ts            # Streamable HTTP MCP server (/mcp)
+│   │   ├── llm.ts            # OpenAI-compatible LLM adapter (thought_signature + timeout)
+│   │   ├── agent.ts          # Genie MCP client agent & local deterministic planner
+│   │   └── routes.ts         # REST & SSE API routes
+│   ├── shared/types.ts       # Shared TypeScript interfaces
+│   └── web/
+│       ├── App.tsx           # Root router, persistent SSE sync & live toast notifications
+│       ├── api.ts            # Typed REST & SSE streaming client
+│       ├── index.css         # Warm ivory tactile luxury design system
+│       ├── public/assets/    # Custom 3D matte clay illustrations
+│       └── components/       # AuthModal, ChatPane, CartPanel, BrowseView, GroupOrdersView,
+│                             # GroupOrderModal, GroupOrderPage, OrderTracker, ProfileDrawer
+├── scripts/eval.ts           # 40-intent evaluation harness
+├── tests/integration.test.ts # Integration, MCP, guardrail & group-order test suite
+├── evals/                    # Eval output artifacts (results.json, results.md)
+├── docs/screenshots/         # Fresh live 2x Retina screenshots
+├── twiggy_genie_v1/          # Seed JSON dataset (restaurants, dishes, intents)
+├── Dockerfile                # Node 24 production container
+├── render.yaml               # Render Blueprint config
+├── vercel.json               # Vercel frontend build & /api + /mcp proxy config
+└── ARCHITECTURE.md           # System diagram & confirmation-flow design notes
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the full Mermaid architecture diagram, `confirmation_id` state machine, and safety design details.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the Mermaid architecture diagram, `confirmation_id` state machine, and safety design details.

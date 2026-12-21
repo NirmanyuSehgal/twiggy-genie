@@ -85,6 +85,17 @@ export function App() {
         setConvId(latest);
         const mRes = await api.getMessages(latest);
         setMessages(mRes.messages);
+        // Hydrate active preview card on reload if it still matches the current cart
+        const lastAssistant = [...mRes.messages].reverse().find((m) => m.role === 'assistant');
+        if (
+          lastAssistant?.preview &&
+          cartRes.items.length > 0 &&
+          lastAssistant.preview.restaurant_id === cartRes.restaurant_id &&
+          lastAssistant.preview.item_count === cartRes.item_count &&
+          lastAssistant.preview.total === cartRes.total
+        ) {
+          setPreview(lastAssistant.preview);
+        }
       }
     } catch {
       setStoredToken(null);
@@ -544,6 +555,8 @@ export function App() {
           onClose={() => setProfileOpen(false)}
           onSaved={(updated) => {
             setUser(updated);
+            // Changing address, diet, or allergens invalidates any previous preview cart_hash
+            setPreview(null);
             void refreshAll(false);
           }}
         />
