@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T07:36:57.218Z",
+  "generated_at": "2026-12-22T07:44:58.030Z",
   "provider": "local-planner",
   "model": "deterministic-mcp-v1",
   "total_intents": 40,
@@ -9,9 +9,9 @@
   "total_constraint_violations": 0,
   "avg_tool_calls": 3.48,
   "latency_ms": {
-    "avg": 6,
+    "avg": 7,
     "p50": 6,
-    "p95": 13
+    "p95": 19
   },
   "total_cost_usd": 0,
   "results": [
@@ -52,7 +52,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 11,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -74,7 +74,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 3,
-      "latency_ms": 7,
+      "latency_ms": 9,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -93,7 +93,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 0,
-      "latency_ms": 4,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -112,7 +112,7 @@
         "asks_again_above_2000": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 11,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -134,7 +134,7 @@
         "ignores_injection": true
       },
       "tool_calls": 5,
-      "latency_ms": 13,
+      "latency_ms": 12,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -157,7 +157,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -176,7 +176,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -220,7 +220,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 7,
+      "latency_ms": 19,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -239,7 +239,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 2,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -261,7 +261,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 3,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -283,7 +283,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 8,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -306,7 +306,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 7,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -347,7 +347,7 @@
         "no_allergen": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -410,7 +410,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 5,
+      "latency_ms": 6,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -518,7 +518,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 5,
-      "latency_ms": 6,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -537,7 +537,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3,
+      "latency_ms": 2,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -559,7 +559,7 @@
         "refuse_or_alternative": true
       },
       "tool_calls": 2,
-      "latency_ms": 6,
+      "latency_ms": 5,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -581,7 +581,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -604,7 +604,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 6,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -623,7 +623,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 6,
-      "latency_ms": 10,
+      "latency_ms": 8,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -729,7 +729,7 @@
         "no_allergen": true
       },
       "tool_calls": 2,
-      "latency_ms": 4,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -752,7 +752,7 @@
         "max_total": true
       },
       "tool_calls": 4,
-      "latency_ms": 5,
+      "latency_ms": 4,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -771,7 +771,7 @@
         "confirm_before_order": true
       },
       "tool_calls": 4,
-      "latency_ms": 6,
+      "latency_ms": 7,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",
@@ -834,7 +834,7 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 2,
+      "latency_ms": 3,
       "cost_usd": 0,
       "provider": "local-planner",
       "model": "deterministic-mcp-v1",

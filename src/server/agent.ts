@@ -490,8 +490,10 @@ function isRejectionMessage(text: string): boolean {
 
 function isAmbiguousRequest(text: string): boolean {
   const clean = text.trim().toLowerCase().replace(/[.!?]+$/g, '');
-  return /^(something nice|anything good|surprise me|hungry|food|order food|kuch acha|kuch bhi|khana|eat|something good|recommend|what's good)$/i.test(
-    clean
+  return (
+    /^(?:(?:i\s+am|i'm|im|feeling|get me|order me|order|give me|want|mujhe)\s+)?(?:so\s+|very\s+|really\s+|thoda\s+)?(something nice|something good|anything good|surprise me|hungry|food|order food|kuch acha|kuch bhi|kuch khana|khana|bhook lagi hai|eat|recommend|what's good|whats good)(?:\s+(?:please|bhai|yaar|now|hai|do))?$/i.test(
+      clean
+    )
   );
 }
 

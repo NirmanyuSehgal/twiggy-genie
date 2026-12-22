@@ -68,6 +68,7 @@ function handleRouteError(res: import('express').Response, err: unknown): void {
 export function createApiRouter(db: DatabaseSync, getPort: () => number): Router {
   const router = Router();
   const auth = requireAuth(db);
+  const sseAuth = requireAuth(db, { allowQueryToken: true });
 
   // Health & meta
   router.get('/health', (_req, res) => {
@@ -335,7 +336,7 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
   // ============================================================
   // G3: Live SSE Event Stream (cart updates + order status tracking)
   // ============================================================
-  router.get('/events/stream', auth, (req, res) => {
+  router.get('/events/stream', sseAuth, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');

@@ -521,7 +521,8 @@ export function createTwiggyMcpServer(db: DatabaseSync, user: UserProfile): McpS
 
 export function createMcpHttpHandler(db: DatabaseSync) {
   return async (req: Request, res: Response): Promise<void> => {
-    const token = extractBearerToken(req);
+    // Strictly require Authorization: Bearer <token> header on /mcp (never query params)
+    const token = extractBearerToken(req, { allowQueryToken: false });
     const user = getUserByToken(db, token);
 
     if (!user) {

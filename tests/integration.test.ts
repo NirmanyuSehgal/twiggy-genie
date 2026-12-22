@@ -184,6 +184,14 @@ describe('Twiggy Genie integration suite', () => {
     assert.equal(unauth.status, 401);
 
     const token = await getEvalToken({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 600 });
+
+    // Query-param ?token= MUST be rejected on /mcp (header-only auth)
+    const queryTokUnauth = await fetch(`${baseUrl}/mcp?token=${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    });
+    assert.equal(queryTokUnauth.status, 401);
     const client = await connectMcp(token);
     try {
       const { tools } = await client.listTools();
@@ -318,6 +326,17 @@ describe('Twiggy Genie integration suite', () => {
     ).json()) as { conversation_id: string; message: { content: string }; preview: unknown };
     assert.equal(t1.preview, null);
     assert.ok(t1.message.content.includes('?'));
+
+    // Natural phrasing "I am hungry" also asks a clarifying question
+    const tHungry = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message: 'I am hungry', force_local: true }),
+      })
+    ).json()) as { message: { content: string }; preview: unknown };
+    assert.equal(tHungry.preview, null);
+    assert.ok(tHungry.message.content.includes('?'));
 
     // Turn 2: Natural language order -> creates preview, does NOT auto-place
     const t2 = (await (

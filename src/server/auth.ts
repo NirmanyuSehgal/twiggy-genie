@@ -238,14 +238,14 @@ export function updateUserProfile(
   return getUserById(db, userId)!;
 }
 
-export function extractBearerToken(req: Request): string | null {
+export function extractBearerToken(req: Request, options: { allowQueryToken?: boolean } = {}): string | null {
   const header = req.headers.authorization;
   if (typeof header === 'string' && header.toLowerCase().startsWith('bearer ')) {
     const token = header.slice(7).trim();
     if (token) return token;
   }
-  if (typeof req.query.token === 'string' && req.query.token.trim()) {
-    // Useful for EventSource SSE streams where custom headers are unavailable in browsers
+  if (options.allowQueryToken && typeof req.query.token === 'string' && req.query.token.trim()) {
+    // Only enabled on browser EventSource SSE streams where custom headers are unavailable
     return req.query.token.trim();
   }
   return null;
@@ -260,9 +260,9 @@ declare global {
   }
 }
 
-export function requireAuth(db: DatabaseSync) {
+export function requireAuth(db: DatabaseSync, options: { allowQueryToken?: boolean } = {}) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const token = extractBearerToken(req);
+    const token = extractBearerToken(req, options);
     const user = getUserByToken(db, token);
     if (!user || !token) {
       res.status(401).json({
