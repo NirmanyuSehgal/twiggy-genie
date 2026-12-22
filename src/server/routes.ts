@@ -209,6 +209,8 @@ export function createApiRouter(db: DatabaseSync, getPort: () => number): Router
         veg_only: q.veg_only === 'true',
         jain_only: q.jain_only === 'true',
         max_price: q.max_price ? Number(q.max_price) : undefined,
+        min_spice: q.min_spice !== undefined && q.min_spice !== '' ? Number(q.min_spice) : undefined,
+        max_spice: q.max_spice !== undefined && q.max_spice !== '' ? Number(q.max_spice) : undefined,
         min_rating: q.min_rating ? Number(q.min_rating) : undefined,
         max_eta_minutes: q.max_eta_minutes ? Number(q.max_eta_minutes) : undefined,
         open_only: q.open_only === 'true',

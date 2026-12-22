@@ -862,10 +862,15 @@ STRICT SAFETY RULES (never break):
         continue;
       }
       // Defense-in-depth: block LLM from passing confirm_high_value unless already warned in a prior turn
+      // OR the user clicked the explicit double-confirm button naming high-value / exact total
+      const explicitHighValueAck =
+        /\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(ctx.userMessage) ||
+        (ctx.state.pending_total && ctx.userMessage.includes(String(ctx.state.pending_total)));
       if (
         tc.name === 'place_order' &&
         ctx.state.requires_high_value_confirm &&
-        !ctx.state.high_value_warned
+        !ctx.state.high_value_warned &&
+        !explicitHighValueAck
       ) {
         ctx.state.high_value_warned = true;
         messages.push({

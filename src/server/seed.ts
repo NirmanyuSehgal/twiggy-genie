@@ -120,8 +120,10 @@ export function seedDatabase(db: DatabaseSync, datasetDir: string = config.datas
   return { restaurants: restaurants.length, dishes: dishes.length, seeded: true };
 }
 
-// Allow running directly via `npm run seed`
-const isDirectRun = process.argv[1] && process.argv[1].endsWith('seed.ts');
+// Allow running directly via `npm run seed` or compiled JS
+const isDirectRun =
+  process.argv[1] &&
+  (process.argv[1].endsWith('seed.ts') || process.argv[1].endsWith('seed.js'));
 if (isDirectRun) {
   const db = getDb();
   const result = seedDatabase(db);
