@@ -124,7 +124,7 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <span className="badge badge-veg">
-                <Star size={11} /> {selectedRest.rating}
+                <Star size={11} /> {selectedRest.rating.toFixed(1)}
               </span>
               {selectedRest.eta_minutes && (
                 <span className="badge badge-neutral">
@@ -153,7 +153,7 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4 }}>
                   <span style={{ fontWeight: 700, color: 'var(--text)' }}>₹{d.price}</span>
                   <span>
-                    <Star size={11} style={{ verticalAlign: 'middle' }} /> {d.rating}
+                    <Star size={11} style={{ verticalAlign: 'middle' }} /> {d.rating.toFixed(1)}
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
                     <Flame size={11} color={d.spice_level >= 4 ? 'var(--brand)' : 'var(--text-subtle)'} />
@@ -233,6 +233,11 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
         <button type="button" className={`chip ${openOnly ? 'usual' : ''}`} onClick={() => setOpenOnly((v) => !v)}>
           Open Only
         </button>
+        {!loading && (
+          <span className="mono-pill" style={{ marginLeft: 'auto' }}>
+            {restaurants.length} {restaurants.length === 1 ? 'venue' : 'venues'}
+          </span>
+        )}
       </div>
 
       {toast && (
@@ -242,7 +247,24 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Loading restaurants…</div>
+        <div className="rest-grid" aria-label="Loading restaurants">
+          {Array.from({ length: 9 }).map((_, idx) => (
+            <div key={idx} className="skeleton-card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="skeleton-shimmer" style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0 }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="skeleton-shimmer" style={{ height: 14, width: '68%', borderRadius: 6 }} />
+                  <div className="skeleton-shimmer" style={{ height: 11, width: '48%', borderRadius: 6 }} />
+                </div>
+                <div className="skeleton-shimmer" style={{ width: 44, height: 22, borderRadius: 999 }} />
+              </div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                <div className="skeleton-shimmer" style={{ width: 88, height: 22, borderRadius: 999 }} />
+                <div className="skeleton-shimmer" style={{ width: 58, height: 22, borderRadius: 999 }} />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="rest-grid">
           {restaurants.map((r) => (
@@ -267,7 +289,7 @@ export function BrowseView({ user, onCartChanged, onStartGroupOrder }: BrowseVie
                   </div>
                 </div>
                 <span className="badge badge-veg">
-                  <Star size={11} /> {r.rating}
+                  <Star size={11} /> {r.rating.toFixed(1)}
                 </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto' }}>

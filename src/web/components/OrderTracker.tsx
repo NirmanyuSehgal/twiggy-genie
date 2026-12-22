@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, FastForward, XCircle } from 'lucide-react';
+import { Check, FastForward, RotateCcw, XCircle } from 'lucide-react';
 import type { Order, OrderStatus } from '../../shared/types';
 
 const STEPS: { status: OrderStatus; label: string }[] = [
@@ -15,9 +15,10 @@ interface OrderTrackerProps {
   compact?: boolean;
   onCancel?: (id: string) => void;
   onAdvance?: (id: string) => void;
+  onReorder?: (order: Order) => void;
 }
 
-export function OrderTracker({ order, compact = false, onCancel, onAdvance }: OrderTrackerProps) {
+export function OrderTracker({ order, compact = false, onCancel, onAdvance, onReorder }: OrderTrackerProps) {
   const isCancelled = order.status === 'CANCELLED';
   const currentIdx = STEPS.findIndex((s) => s.status === order.status);
 
@@ -66,7 +67,7 @@ export function OrderTracker({ order, compact = false, onCancel, onAdvance }: Or
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+      <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
         {!isCancelled && order.status !== 'DELIVERED' && onAdvance && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAdvance(order.id)}>
             <FastForward size={13} />
@@ -77,6 +78,12 @@ export function OrderTracker({ order, compact = false, onCancel, onAdvance }: Or
           <button type="button" className="btn btn-danger btn-sm" onClick={() => onCancel(order.id)}>
             <XCircle size={13} />
             Cancel
+          </button>
+        )}
+        {!compact && onReorder && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onReorder(order)}>
+            <RotateCcw size={13} />
+            Order Again
           </button>
         )}
       </div>

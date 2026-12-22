@@ -168,7 +168,7 @@ export function GroupOrdersView({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                       <span>{r.cuisine}</span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                        <Star size={10} /> {r.rating}
+                        <Star size={10} /> {r.rating.toFixed(1)}
                       </span>
                       {r.eta_minutes && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Flame, LogOut, MessageSquare, Package, Plug, Store, Users } from 'lucide-react';
+import { CheckCircle2, Command, Flame, LogOut, MessageSquare, Package, Plug, ShoppingBag, Store, Users, X } from 'lucide-react';
 import { api, getStoredToken, setStoredToken, type TimeOfDayContext, type UserPreferences } from './api';
 import type {
   CartSummary,
@@ -11,6 +11,7 @@ import type {
   UserProfile,
 } from '../shared/types';
 import { AuthModal } from './components/AuthModal';
+import { LandingPage } from './components/LandingPage';
 import { ChatPane } from './components/ChatPane';
 import { CartPanel } from './components/CartPanel';
 import { BrowseView } from './components/BrowseView';
@@ -19,6 +20,9 @@ import { ProfileDrawer } from './components/ProfileDrawer';
 import { GroupOrderModal } from './components/GroupOrderModal';
 import { GroupOrdersView } from './components/GroupOrdersView';
 import { GroupOrderPage } from './components/GroupOrderPage';
+import { GITHUB_REPO_URL, GitHubLogo } from './components/SiteFooter';
+import { ThemeToggle } from './components/ThemeToggle';
+import { CommandPalette } from './components/CommandPalette';
 
 type Tab = 'chat' | 'browse' | 'groups' | 'orders';
 
@@ -49,7 +53,13 @@ export function App() {
   const [liveToast, setLiveToast] = useState<string | null>(null);
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [activeGroup, setActiveGroup] = useState<GroupOrder | null>(null);
+  const [celebrationOrder, setCelebrationOrder] = useState<Order | null>(null);
+  const [authModal, setAuthModal] = useState<{ open: boolean; mode: 'login' | 'signup' }>({ open: false, mode: 'signup' });
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState('');
 
   const convIdRef = useRef<string | null>(null);
   const tabRef = useRef<Tab>('chat');
@@ -118,6 +128,19 @@ export function App() {
       setAuthReady(true);
     }
   }, [refreshAll]);
+
+  // Cmd/Ctrl + K Command Palette shortcut (authenticated workspace)
+  useEffect(() => {
+    if (!user?.id) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [user?.id]);
 
   // G3: Single persistent SSE connection per authenticated user (never flickers on chat turn!)
   useEffect(() => {
@@ -198,12 +221,37 @@ export function App() {
 
   const handleAuthSuccess = (nextUser: UserProfile) => {
     setUser(nextUser);
+    setAuthModal({ open: false, mode: 'signup' });
+    setDemoError('');
     setTab('chat');
     setConvId(null);
     setMessages([]);
     setPreview(null);
     setActiveGroup(null);
     setTimeout(() => void refreshAll(true), 40);
+  };
+
+  const handleQuickDemo = async () => {
+    setDemoError('');
+    setDemoLoading(true);
+    try {
+      const rand = Math.floor(Math.random() * 9000 + 1000);
+      const res = await api.signup({
+        name: 'Aarav',
+        email: `aarav${rand}@twiggy.demo`,
+        password: 'demo-password-123',
+        city: 'Bengaluru',
+        diet: 'veg',
+        allergens: ['peanut'],
+        default_budget: 500,
+      });
+      setStoredToken(res.token);
+      handleAuthSuccess(res.user);
+    } catch (err) {
+      setDemoError(err instanceof Error ? err.message : 'Demo login failed');
+    } finally {
+      setDemoLoading(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -270,6 +318,10 @@ export function App() {
             lastPlacedOrderRef.current = ord.id;
             setPreview(null);
             setOrders((prev) => [ord, ...prev.filter((o) => o.id !== ord.id)]);
+            setCelebrationOrder(ord);
+            setTimeout(() => {
+              setCelebrationOrder((curr) => (curr?.id === ord.id ? null : curr));
+            }, 3400);
             api.me().then((m) => setPreferences(m.preferences)).catch(() => {});
           },
           onDone: (res) => {
@@ -401,6 +453,57 @@ export function App() {
     }
   };
 
+  const handleCopyMcpConfig = () => {
+    const token = getStoredToken() || '';
+    const snippet = JSON.stringify(
+      {
+        mcpServers: {
+          'twiggy-genie': {
+            url: `${window.location.origin}/mcp`,
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        },
+      },
+      null,
+      2
+    );
+    void navigator.clipboard.writeText(snippet);
+    showLiveToast('Copied MCP Config JSON to clipboard!');
+  };
+
+  const handleReorder = async (order: Order) => {
+    let added = 0;
+    let skipped = 0;
+    let firstReplaced = false;
+    for (const item of order.items) {
+      try {
+        await api.addToCart(item.dish_id, item.quantity, !firstReplaced);
+        firstReplaced = true;
+        added += 1;
+      } catch (err) {
+        const e = err as Error & { code?: string };
+        if (e.code === 'RESTAURANT_CLOSED') {
+          showLiveToast(`${order.restaurant_name} is currently closed`);
+          return;
+        }
+        skipped += 1;
+      }
+    }
+    if (added === 0) {
+      showLiveToast('All items blocked by your current safety guardrails');
+      return;
+    }
+    const nextCart = await api.getCart();
+    setCart(nextCart);
+    setPreview(null);
+    setTab('chat');
+    showLiveToast(
+      skipped > 0
+        ? `Re-added ${added} safe item(s) (${skipped} blocked by guardrails)`
+        : `Re-added ${added} item(s) from ${order.restaurant_name}!`
+    );
+  };
+
   if (!authReady) {
     return (
       <div style={{ display: 'grid', placeItems: 'center', height: '100vh', color: 'var(--text-muted)' }}>
@@ -410,7 +513,24 @@ export function App() {
   }
 
   if (!user) {
-    return <AuthModal onSuccess={handleAuthSuccess} />;
+    return (
+      <>
+        <LandingPage
+          onDemoLogin={handleQuickDemo}
+          demoLoading={demoLoading}
+          demoError={demoError}
+          onOpenAuth={(mode) => setAuthModal({ open: true, mode })}
+        />
+        {authModal.open && (
+          <AuthModal
+            asModal
+            initialMode={authModal.mode}
+            onClose={() => setAuthModal((prev) => ({ ...prev, open: false }))}
+            onSuccess={handleAuthSuccess}
+          />
+        )}
+      </>
+    );
   }
 
   const activeOrder = orders.find((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED') || orders[0] || null;
@@ -447,6 +567,37 @@ export function App() {
         </nav>
 
         <div className="topbar-right">
+          <button
+            type="button"
+            className="cmd-trigger-btn"
+            onClick={() => setCmdOpen(true)}
+            title="Command Palette (⌘K)"
+            aria-label="Open command palette"
+          >
+            <Command size={13} />
+            <kbd>K</kbd>
+          </button>
+          <ThemeToggle />
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="github-icon-btn"
+            title="View source on GitHub"
+            aria-label="View Twiggy Genie on GitHub"
+          >
+            <GitHubLogo size={16} />
+          </a>
+          <button
+            type="button"
+            className="icon-btn mobile-cart-btn"
+            onClick={() => setMobileCartOpen(true)}
+            aria-label="Open cart"
+            title="View Cart"
+          >
+            <ShoppingBag size={15} />
+            {(cart?.item_count ?? 0) > 0 && <span className="cart-count-dot">{cart!.item_count}</span>}
+          </button>
           <button type="button" className="profile-pill" onClick={() => setProfileOpen(true)}>
             <span className="avatar-dot">{user.name.charAt(0).toUpperCase()}</span>
             <span>{user.name.split(' ')[0]}</span>
@@ -466,9 +617,28 @@ export function App() {
         </div>
       )}
 
+      {celebrationOrder && (
+        <div className="celebration-banner" onClick={() => setCelebrationOrder(null)} role="status">
+          <div className="confetti-burst" aria-hidden="true">
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <span key={idx} className={`confetti-piece cp-${idx}`} />
+            ))}
+          </div>
+          <span className="celebration-check">
+            <CheckCircle2 size={18} />
+          </span>
+          <div>
+            <strong>Order Placed! · ₹{celebrationOrder.total}</strong>
+            <span>
+              {celebrationOrder.restaurant_name} · #{celebrationOrder.id}
+            </span>
+          </div>
+        </div>
+      )}
+
       <main className={`workspace ${tab !== 'chat' ? 'full' : ''}`}>
         {tab === 'chat' && (
-          <>
+          <div key="chat" className="tab-grid-enter">
             <ChatPane
               user={user}
               messages={messages}
@@ -498,40 +668,56 @@ export function App() {
               onCancelOrder={handleCancelOrder}
               onAdvanceOrder={handleAdvanceOrder}
             />
-          </>
+          </div>
         )}
 
         {tab === 'browse' && (
-          <BrowseView
-            user={user}
-            onCartChanged={async () => {
-              setCart(await api.getCart());
-              setPreview(null);
-            }}
-            onStartGroupOrder={handleStartGroupOrder}
-          />
+          <div key="browse" className="tab-panel-enter">
+            <BrowseView
+              user={user}
+              onCartChanged={async () => {
+                setCart(await api.getCart());
+                setPreview(null);
+              }}
+              onStartGroupOrder={handleStartGroupOrder}
+            />
+          </div>
         )}
 
         {tab === 'groups' && (
-          <GroupOrdersView
-            user={user}
-            groupOrders={groupOrders}
-            onCreated={(group) => {
-              setGroupOrders((prev) => [group, ...prev.filter((g) => g.code !== group.code)]);
-              setActiveGroup(group);
-            }}
-            onOpenGroup={(group) => setActiveGroup(group)}
-            onImportGroup={handleImportGroupFromHub}
-            onCancelGroup={handleCancelGroupFromHub}
-          />
+          <div key="groups" className="tab-panel-enter">
+            <GroupOrdersView
+              user={user}
+              groupOrders={groupOrders}
+              onCreated={(group) => {
+                setGroupOrders((prev) => [group, ...prev.filter((g) => g.code !== group.code)]);
+                setActiveGroup(group);
+              }}
+              onOpenGroup={(group) => setActiveGroup(group)}
+              onImportGroup={handleImportGroupFromHub}
+              onCancelGroup={handleCancelGroupFromHub}
+            />
+          </div>
         )}
 
         {tab === 'orders' && (
-          <div className="browse-container" style={{ maxWidth: 820 }}>
+          <div key="orders" className="browse-container tab-panel-enter" style={{ maxWidth: 820 }}>
             <h2 style={{ margin: '0 0 14px' }}>Your Orders</h2>
             {orders.length === 0 ? (
-              <div className="panel-card" style={{ textAlign: 'center', padding: 36, color: 'var(--text-muted)' }}>
-                No orders yet! Start a chat with Genie or browse menus to place your first order.
+              <div className="panel-card empty-orders-card">
+                <img src="/assets/empty-cart.jpg" alt="Empty tiffin box" className="empty-art" />
+                <h3 style={{ margin: '4px 0 6px', fontSize: '1.08rem' }}>No orders yet</h3>
+                <p style={{ margin: '0 0 18px', fontSize: '0.86rem', color: 'var(--text-muted)', maxWidth: 360 }}>
+                  Start a chat with Genie or browse menus across {user.city} to place your first safe-checked order.
+                </p>
+                <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setTab('chat')}>
+                    <MessageSquare size={14} /> Chat with Genie
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTab('browse')}>
+                    <Store size={14} /> Browse Menus
+                  </button>
+                </div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -541,6 +727,7 @@ export function App() {
                     order={ord}
                     onCancel={handleCancelOrder}
                     onAdvance={handleAdvanceOrder}
+                    onReorder={handleReorder}
                   />
                 ))}
               </div>
@@ -548,6 +735,48 @@ export function App() {
           </div>
         )}
       </main>
+
+      {mobileCartOpen && (
+        <div className="backdrop drawer" onClick={() => setMobileCartOpen(false)}>
+          <div className="drawer-panel mobile-cart-drawer" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <strong style={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 7 }}>
+                <ShoppingBag size={16} color="var(--brand)" /> Your Cart &amp; Safety
+              </strong>
+              <button type="button" className="icon-btn" onClick={() => setMobileCartOpen(false)} aria-label="Close cart">
+                <X size={15} />
+              </button>
+            </div>
+            <CartPanel
+              user={user}
+              cart={cart}
+              preview={preview}
+              activeOrder={activeOrder}
+              busy={busy}
+              onUpdateQty={handleUpdateQty}
+              onClear={handleClearCart}
+              onPreview={async () => {
+                setMobileCartOpen(false);
+                await handlePreviewCart();
+              }}
+              onConfirmOrder={async (prev) => {
+                setMobileCartOpen(false);
+                await handleConfirmPreview(prev);
+              }}
+              onStartGroupOrder={async (rid) => {
+                setMobileCartOpen(false);
+                await handleStartGroupOrder(rid);
+              }}
+              onOpenGroupHub={() => {
+                setMobileCartOpen(false);
+                setTab('groups');
+              }}
+              onCancelOrder={handleCancelOrder}
+              onAdvanceOrder={handleAdvanceOrder}
+            />
+          </div>
+        </div>
+      )}
 
       {profileOpen && (
         <ProfileDrawer
@@ -572,6 +801,19 @@ export function App() {
           onImported={handleGroupImported}
         />
       )}
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onNavigate={(nextTab) => setTab(nextTab)}
+        onNewChat={() => {
+          setTab('chat');
+          void handleNewChat();
+        }}
+        onOpenProfile={() => setProfileOpen(true)}
+        onCopyMcpConfig={handleCopyMcpConfig}
+        onLogout={() => void handleLogout()}
+      />
     </div>
   );
 }

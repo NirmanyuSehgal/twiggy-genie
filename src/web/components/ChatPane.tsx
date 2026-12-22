@@ -9,7 +9,10 @@ import {
   PlusCircle,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Store,
+  Terminal,
   Users,
   Volume2,
   VolumeX,
@@ -137,6 +140,7 @@ export function ChatPane({
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
+    if (messages.length === 0 && !streamingText && streamingTrace.length === 0) return;
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingText, streamingTrace]);
 
@@ -240,46 +244,78 @@ export function ChatPane({
 
       <div className="chat-scroll">
         {messages.length === 0 && !busy && (
-          <div className="welcome-hero">
-            <div>
-              <span className="welcome-eyebrow">
-                <Sparkles size={11} /> {timeOfDay?.slot || 'AI Concierge'} · {user.city}
-              </span>
-              <h1>
-                {timeOfDay?.greeting?.endsWith('?')
-                  ? `${timeOfDay.greeting} ${user.name.split(' ')[0]}.`
-                  : `${timeOfDay?.greeting || 'Hey'}, ${user.name.split(' ')[0]}.`}
-                <br />
-                What are we craving?
-              </h1>
-              <p>
-                Ask in English or Hinglish. Every dish passes through Twiggy's live MCP server with{' '}
-                <strong>{user.diet}</strong>
-                {user.allergens.length > 0 ? ` + no ${user.allergens.join('/')}` : ''} guardrails enforced in code.
-              </p>
-              <div className="chip-row">
-                {preferences?.suggested_reorder && (
-                  <button
-                    type="button"
-                    className="chip usual"
-                    onClick={() => submit(`Order my usual from ${preferences.suggested_reorder!.restaurant_name}`)}
-                  >
-                    ↺ {preferences.suggested_reorder.message}
+          <div className="welcome-stack">
+            <div className="welcome-hero">
+              <div>
+                <span className="welcome-eyebrow">
+                  <Sparkles size={11} /> {timeOfDay?.slot || 'AI Concierge'} · {user.city}
+                </span>
+                <h1>
+                  {timeOfDay?.greeting?.endsWith('?')
+                    ? `${timeOfDay.greeting} ${user.name.split(' ')[0]}.`
+                    : `${timeOfDay?.greeting || 'Hey'}, ${user.name.split(' ')[0]}.`}
+                  <br />
+                  What are we craving?
+                </h1>
+                <p>
+                  Ask in English or Hinglish. Every dish passes through Twiggy&apos;s live MCP server with{' '}
+                  <strong>{user.diet}</strong>
+                  {user.allergens.length > 0 ? ` + no ${user.allergens.join('/')}` : ''} guardrails enforced in code.
+                </p>
+                <div className="chip-row">
+                  {preferences?.suggested_reorder && (
+                    <button
+                      type="button"
+                      className="chip usual"
+                      onClick={() => submit(`Order my usual from ${preferences.suggested_reorder!.restaurant_name}`)}
+                    >
+                      ↺ {preferences.suggested_reorder.message}
+                    </button>
+                  )}
+                  {quickChips.map((chip) => (
+                    <button key={chip} type="button" className="chip" onClick={() => submit(chip)}>
+                      {chip}
+                    </button>
+                  ))}
+                  <button type="button" className="chip" style={{ borderColor: 'var(--brand-border)', color: 'var(--brand)' }} onClick={onOpenGroupHub}>
+                    <Users size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                    Start Group Order
                   </button>
-                )}
-                {quickChips.map((chip) => (
-                  <button key={chip} type="button" className="chip" onClick={() => submit(chip)}>
-                    {chip}
-                  </button>
-                ))}
-                <button type="button" className="chip" style={{ borderColor: 'var(--brand-border)', color: 'var(--brand)' }} onClick={onOpenGroupHub}>
-                  <Users size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  Start Group Order
-                </button>
+                </div>
+              </div>
+              <div className="hero-art-wrap">
+                <img src="/assets/hero-genie-bowl.jpg" alt="Twiggy Genie bowl illustration" className="hero-art" />
               </div>
             </div>
-            <div className="hero-art-wrap">
-              <img src="/assets/hero-genie-bowl.jpg" alt="Twiggy Genie bowl illustration" className="hero-art" />
+
+            <div className="hero-metrics" aria-label="Platform capabilities">
+              <div className="hero-metric-card">
+                <div className="hero-metric-icon">
+                  <Store size={16} />
+                </div>
+                <div>
+                  <strong>120 Restaurants</strong>
+                  <span>6 Indian cities · live ETA</span>
+                </div>
+              </div>
+              <div className="hero-metric-card">
+                <div className="hero-metric-icon veg">
+                  <ShieldCheck size={16} />
+                </div>
+                <div>
+                  <strong>3,000 Safe Dishes</strong>
+                  <span>Diet &amp; allergen safe-checked</span>
+                </div>
+              </div>
+              <div className="hero-metric-card">
+                <div className="hero-metric-icon info">
+                  <Terminal size={16} />
+                </div>
+                <div>
+                  <strong>MCP /mcp · 11 Tools</strong>
+                  <span>Streamable HTTP · bearer auth</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -364,8 +400,13 @@ export function ChatPane({
               {streamingText ? (
                 <RichMessage text={streamingText} />
               ) : (
-                <span style={{ color: 'var(--text-subtle)', fontSize: '0.86rem', fontFamily: 'var(--font-mono)' }}>
-                  calling /mcp tools…
+                <span className="typing-indicator">
+                  <span className="typing-dots" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  <span>calling /mcp tools…</span>
                 </span>
               )}
             </div>
@@ -386,11 +427,24 @@ export function ChatPane({
           >
             <input
               className="composer-input"
-              placeholder='Kuch tasty mangwayein? Try "spicy veg under ₹300 in 30 mins, no peanuts"…'
+              placeholder={
+                listening
+                  ? 'Listening… speak in English or Hinglish'
+                  : 'Kuch tasty mangwayein? Try "spicy veg under ₹300 in 30 mins, no peanuts"…'
+              }
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={busy}
             />
+            {listening && (
+              <div className="voice-wave" aria-label="Listening">
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
             <button
               type="button"
               className={`icon-btn ${listening ? 'active' : ''}`}

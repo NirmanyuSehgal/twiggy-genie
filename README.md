@@ -17,33 +17,43 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
 - **Token API:** `POST https://twiggy-genie-fawn.vercel.app/api/eval/token`
 - **Health Check:** https://twiggy-genie-zejf.onrender.com/api/health *(kept warm 24/7 via UptimeRobot)*
 
-![Twiggy Genie — Order Preview, Hydrated Locked Cart & Expanded MCP Trace](docs/screenshots/order-preview.png)
+![Twiggy Genie — AI-Native Food Ordering Over MCP (Warm Ivory Landing Hero)](docs/screenshots/landing-light.png)
 
 ---
 
 ## Live Screenshots
 
-All screenshots below are captured directly from the live production build (`dist/web` + Express `/api` & `/mcp`):
+All screenshots below are captured directly from the production build (`dist/web` + Express `/api` & `/mcp`) in **Warm Ivory** (light) and **Roasted Espresso** (dark) themes:
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/genie-chat.png" alt="Genie Chat Welcome" />
-      <br /><sub><strong>Genie Chat</strong> — IST meal-slot suggestions, Group Order entry &amp; 3D safety shield</sub>
+      <img src="docs/screenshots/landing-dark.png" alt="Landing Page — Roasted Espresso Dark Mode" />
+      <br /><sub><strong>Landing Page (Dark Mode)</strong> — Roasted Espresso theme, View Transitions toggle &amp; instant demo</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/auth.png" alt="Authentication & Safety Profile" />
-      <br /><sub><strong>Auth &amp; Profile</strong> — Dietary preference, allergens &amp; default budget</sub>
+      <img src="docs/screenshots/interactive-demo.png" alt="Interactive MCP Trace Preview" />
+      <br /><sub><strong>Interactive MCP Preview</strong> — 4 clickable scenarios showing <code>422</code> blocks &amp; confirmation gates</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/browse-menus.png" alt="Browse Menus" />
-      <br /><sub><strong>Browse Menus</strong> — Distance-based ETA, closed venues &amp; injection shielding</sub>
+      <img src="docs/screenshots/genie-chat.png" alt="Genie Chat — Dark Mode" />
+      <br /><sub><strong>Genie Chat (Dark Mode)</strong> — <code>⌘K</code> palette, theme toggle, GitHub link &amp; clean studio framing</sub>
     </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/command-palette.png" alt="Command Palette" />
+      <br /><sub><strong>Command Palette (<code>⌘K</code>)</strong> — Keyboard navigation, dark mode toggle &amp; one-click MCP config copy</sub>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/order-preview.png" alt="Order Preview & MCP Tool Trace" />
       <br /><sub><strong>Live MCP Trace &amp; Cart Lock</strong> — Hydrated <code>confirmation_id</code> synced across chat &amp; cart</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/browse-menus.png" alt="Browse Menus — Dark Mode" />
+      <br /><sub><strong>Browse Menus (Dark Mode)</strong> — Custom filters, shimmer skeletons, ETA &amp; injection shielding</sub>
     </td>
   </tr>
   <tr>
@@ -94,8 +104,8 @@ All screenshots below are captured directly from the live production build (`dis
   - Start shareable group orders from any open restaurant in your city (accessible from the top nav, Genie sub-bar, hero chip, cart panel, or restaurant menu).
   - Friends join via `/group/:code` (no login required), search/filter dishes (`Veg Only`), add/remove items live over **SSE**, and persist their name in `localStorage`.
   - Hosts view all hosted groups (`GET /api/group-orders`), copy links, remove items, cancel open links, and import into their cart with full diet/allergen checks (`422 ALL_ITEMS_BLOCKED` keeps the group `OPEN` if every item is unsafe).
-- **Extras:** Reorder memory (*"Your usual from…"*), floating live SSE toast notifications across tabs, **Hinglish** support, **voice ordering** (Web Speech API mic + TTS toggle), and IST meal-time suggestions.
-- **Visual design:** Built with a warm ivory (`#FAF6F0`), espresso (`#1A1410`), vermilion (`#E84C2B`), and emerald (`#15803D`) design system using `Plus Jakarta Sans`, `JetBrains Mono`, and custom 3D matte clay illustrations in `src/web/public/assets/`.
+- **Extras:** Editorial landing page (`LandingPage.tsx`) with 4-scenario interactive MCP preview, **Light & Dark Mode** (*Warm Ivory* ↔ *Roasted Espresso*) with zero-FOUC bootstrap & circular **View Transitions** ripple toggle, **`⌘K` / `Ctrl+K` Command Palette**, responsive **Mobile Cart Drawer**, shimmer skeleton loaders, one-click **Order Again**, Order-Placed celebration burst, reorder memory (*"Your usual from…"*), floating live SSE toast notifications across tabs, **Hinglish** support, **voice ordering** (Web Speech API mic + live equalizer waveform + TTS toggle), and IST meal-time suggestions.
+- **Visual design:** Dual **Warm Ivory** (`#FAF6F0`) & **Roasted Espresso** (`#14100D`) tactile design system with vermilion (`#E84C2B`) and emerald (`#15803D`) accents, `Plus Jakarta Sans`, `JetBrains Mono`, matte-pedestal framing for custom 3D clay illustrations in `src/web/public/assets/`, GitHub repo links, and independent trademark/copyright notices on public pages.
 
 ---
 
@@ -209,7 +219,8 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 | Integration, Group Orders & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
 | Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 6 ms / 6 ms / 13 ms |
 | Live Production Check (`vercel.app` → `onrender.com`) | 8 | **8/8 (100%)** | **0** | — | — |
-| Live Headless Chrome E2E Audit | All views + Group flow | **PASS** | **0 console / 0 HTTP errors** | — | — |
+| Live Vercel `/mcp` SDK Proxy Audit | 14 | **14/14 (100%)** | **0** | — | — |
+| Live Headless Chrome E2E Audit (Light & Dark, Desktop & Mobile) | All views + Group + `⌘K` | **PASS** | **0 console / 0 HTTP errors** | — | — |
 
 ### Notable Engineering Fixes
 - **Fee-aware budget filtering (37/40 → 40/40):** Tight budgets originally counted only dish price instead of final total (`₹29` delivery + `5%` GST). Fixed with `floor((budget - 29) / 1.05)`.
@@ -240,12 +251,14 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 │   │   └── routes.ts         # REST & SSE API routes
 │   ├── shared/types.ts       # Shared TypeScript interfaces
 │   └── web/
-│       ├── App.tsx           # Root router, persistent SSE sync & live toast notifications
+│       ├── App.tsx           # Root router, SSE sync, ⌘K shortcut, reorder & celebrations
 │       ├── api.ts            # Typed REST & SSE streaming client
-│       ├── index.css         # Warm ivory tactile luxury design system
+│       ├── index.css         # Warm Ivory / Roasted Espresso dual-theme design system
+│       ├── index.html        # Zero-FOUC theme bootstrap, SEO metadata & SVG favicon
 │       ├── public/assets/    # Custom 3D matte clay illustrations
-│       └── components/       # AuthModal, ChatPane, CartPanel, BrowseView, GroupOrdersView,
-│                             # GroupOrderModal, GroupOrderPage, OrderTracker, ProfileDrawer
+│       └── components/       # LandingPage, AuthModal, ChatPane, CartPanel, BrowseView,
+│                             # GroupOrdersView, GroupOrderModal, GroupOrderPage, OrderTracker,
+│                             # ProfileDrawer, CommandPalette, ThemeToggle, SiteFooter
 ├── scripts/eval.ts           # 40-intent evaluation harness
 ├── tests/integration.test.ts # Integration, MCP, guardrail & group-order test suite
 ├── evals/                    # Eval output artifacts (results.json, results.md)

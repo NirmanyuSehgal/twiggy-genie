@@ -128,7 +128,7 @@ export function ProfileDrawer({ user, onClose, onSaved }: ProfileDrawerProps) {
                   className={`allergen-chip ${diet === d ? 'selected' : ''}`}
                   style={
                     diet === d
-                      ? { background: 'var(--veg-soft)', borderColor: '#86efac', color: 'var(--veg)' }
+                      ? { background: 'var(--veg-soft)', borderColor: 'var(--veg-border)', color: 'var(--veg)' }
                       : undefined
                   }
                   onClick={() => setDiet(d)}

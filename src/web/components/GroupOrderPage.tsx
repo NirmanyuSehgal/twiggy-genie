@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Flame, Plus, Search, Trash2, Users } from 'lucide-react';
 import { api } from '../api';
 import type { Dish, GroupOrder, Restaurant } from '../../shared/types';
+import { GITHUB_REPO_URL, GitHubLogo, SiteFooter } from './SiteFooter';
+import { ThemeToggle } from './ThemeToggle';
 
 const NAME_KEY = 'twiggy_group_friend_name';
 
@@ -78,12 +80,15 @@ export function GroupOrderPage({ code }: { code: string }) {
 
   if (error && !group) {
     return (
-      <div className="browse-container" style={{ maxWidth: 640, textAlign: 'center', paddingTop: 60 }}>
-        <h2>Group Order Unavailable</h2>
-        <p style={{ color: 'var(--text-muted)' }}>{error}</p>
-        <a href="/" className="btn btn-primary" style={{ textDecoration: 'none' }}>
-          Open Twiggy Genie
-        </a>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+        <div className="browse-container" style={{ maxWidth: 640, textAlign: 'center', paddingTop: 60 }}>
+          <h2>Group Order Unavailable</h2>
+          <p style={{ color: 'var(--text-muted)' }}>{error}</p>
+          <a href="/" className="btn btn-primary" style={{ textDecoration: 'none' }}>
+            Open Twiggy Genie
+          </a>
+        </div>
+        <SiteFooter variant="page" />
       </div>
     );
   }
@@ -91,7 +96,7 @@ export function GroupOrderPage({ code }: { code: string }) {
   const canEdit = Boolean(group && group.status === 'OPEN' && restaurant?.is_open !== false);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
       <header className="topbar">
         <div className="brand">
           <div className="brand-icon">
@@ -100,9 +105,22 @@ export function GroupOrderPage({ code }: { code: string }) {
           <span>Twiggy Group Order</span>
           <span className="brand-tag">{code.toUpperCase()}</span>
         </div>
-        <a href="/" className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>
-          Open Genie App
-        </a>
+        <div className="topbar-right">
+          <ThemeToggle />
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="github-icon-btn"
+            title="View source on GitHub"
+            aria-label="View Twiggy Genie on GitHub"
+          >
+            <GitHubLogo size={16} />
+          </a>
+          <a href="/" className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>
+            Open Genie App
+          </a>
+        </div>
       </header>
 
       <div className="browse-container">
@@ -110,11 +128,13 @@ export function GroupOrderPage({ code }: { code: string }) {
           <>
             <div className="panel-card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 14, alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <img
-                  src="/assets/group-feast.jpg"
-                  alt="Group feast"
-                  style={{ width: 68, height: 68, borderRadius: 14, objectFit: 'cover', mixBlendMode: 'multiply', border: '1px solid var(--border)', flexShrink: 0 }}
-                />
+                <div className="clay-thumb-frame">
+                  <img
+                    src="/assets/group-feast.jpg"
+                    alt="Group feast"
+                    className="clay-thumb-img"
+                  />
+                </div>
                 <div>
                   <h2 style={{ margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <Users size={20} color="var(--brand)" />
@@ -239,6 +259,7 @@ export function GroupOrderPage({ code }: { code: string }) {
           </>
         )}
       </div>
+      <SiteFooter variant="page" />
     </div>
   );
 }

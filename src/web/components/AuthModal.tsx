@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Flame, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Flame, ShieldCheck, X } from 'lucide-react';
 import { api, setStoredToken } from '../api';
 import type { UserProfile } from '../../shared/types';
+import { SiteFooter } from './SiteFooter';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'shellfish', 'egg'];
 
 interface AuthModalProps {
   onSuccess: (user: UserProfile, token: string) => void;
+  initialMode?: 'login' | 'signup';
+  asModal?: boolean;
+  onClose?: () => void;
 }
 
-export function AuthModal({ onSuccess }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+export function AuthModal({ onSuccess, initialMode = 'signup', asModal = false, onClose }: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,6 +25,19 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
   const [budget, setBudget] = useState(500);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (!asModal || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [asModal, onClose]);
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -76,8 +93,19 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
   };
 
   return (
-    <div className="auth-backdrop">
-      <div className="auth-split">
+    <div
+      className={asModal ? 'auth-backdrop auth-backdrop--modal' : 'auth-backdrop'}
+      onClick={asModal && onClose ? onClose : undefined}
+    >
+      <div
+        className={asModal ? 'auth-split auth-split--modal' : 'auth-split'}
+        onClick={asModal ? (e) => e.stopPropagation() : undefined}
+      >
+        {asModal && onClose && (
+          <button type="button" className="icon-btn auth-close-btn" onClick={onClose} aria-label="Close sign in dialog">
+            <X size={16} />
+          </button>
+        )}
         <div className="auth-visual">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22 }}>
@@ -97,11 +125,11 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
             </p>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center', margin: '18px 0' }}>
+          <div className="auth-art-wrap">
             <img
               src="/assets/hero-genie-bowl.jpg"
               alt="Twiggy Genie floating bowl"
-              style={{ width: 250, height: 'auto', mixBlendMode: 'multiply', borderRadius: 18 }}
+              className="auth-hero-art"
             />
           </div>
 
@@ -213,7 +241,7 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
                         className={`allergen-chip ${diet === d ? 'selected' : ''}`}
                         style={
                           diet === d
-                            ? { background: 'var(--veg-soft)', borderColor: '#86efac', color: 'var(--veg)' }
+                            ? { background: 'var(--veg-soft)', borderColor: 'var(--veg-border)', color: 'var(--veg)' }
                             : undefined
                         }
                         onClick={() => setDiet(d)}
@@ -269,6 +297,7 @@ export function AuthModal({ onSuccess }: AuthModalProps) {
           </button>
         </div>
       </div>
+      {!asModal && <SiteFooter variant="auth" />}
     </div>
   );
 }
