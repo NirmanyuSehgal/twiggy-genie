@@ -23,13 +23,13 @@ Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Cla
 
 ## Live Screenshots
 
-All screenshots below are captured directly from the production build (`dist/web` + Express `/api` & `/mcp`) in **Warm Ivory** (light) and **Roasted Espresso** (dark) themes:
+All screenshots below are captured directly from the live deployed production site (`https://twiggy-genie-fawn.vercel.app`) in **Warm Ivory** (light) and **Roasted Espresso** (dark) themes:
 
 <table>
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/landing-dark.png" alt="Landing Page — Roasted Espresso Dark Mode" />
-      <br /><sub><strong>Landing Page (Dark Mode)</strong> — Roasted Espresso theme, View Transitions toggle &amp; instant demo</sub>
+      <br /><sub><strong>Landing Page (Dark Mode)</strong> — Roasted Espresso theme, circular View Transitions toggle &amp; instant demo</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/interactive-demo.png" alt="Interactive MCP Trace Preview" />
@@ -42,14 +42,14 @@ All screenshots below are captured directly from the production build (`dist/web
       <br /><sub><strong>Genie Chat (Dark Mode)</strong> — <code>⌘K</code> palette, theme toggle, GitHub link &amp; clean studio framing</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/command-palette.png" alt="Command Palette" />
-      <br /><sub><strong>Command Palette (<code>⌘K</code>)</strong> — Keyboard navigation, dark mode toggle &amp; one-click MCP config copy</sub>
+      <img src="docs/screenshots/order-preview.png" alt="Order Preview & Expanded MCP Tool Trace" />
+      <br /><sub><strong>Live MCP Trace &amp; Cart Lock</strong> — Expanded tool trace &amp; hydrated <code>conf_…</code> synced across chat &amp; cart</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/order-preview.png" alt="Order Preview & MCP Tool Trace" />
-      <br /><sub><strong>Live MCP Trace &amp; Cart Lock</strong> — Hydrated <code>confirmation_id</code> synced across chat &amp; cart</sub>
+      <img src="docs/screenshots/command-palette.png" alt="Command Palette" />
+      <br /><sub><strong>Command Palette (<code>⌘K</code>)</strong> — Keyboard navigation, dark mode toggle &amp; one-click MCP config copy</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/browse-menus.png" alt="Browse Menus — Dark Mode" />
@@ -58,11 +58,11 @@ All screenshots below are captured directly from the production build (`dist/web
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub" />
+      <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub — Dark Mode" />
       <br /><sub><strong>Group Orders Hub</strong> — Start shared links, join by <code>TWG-*</code> code &amp; manage live bags</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/group-share.png" alt="Shared Friend Group Order Page" />
+      <img src="docs/screenshots/group-share.png" alt="Shared Friend Group Order Page — Dark Mode" />
       <br /><sub><strong>Shared Friend Link</strong> — Real-time SSE bag with search, Veg filter &amp; item removal</sub>
     </td>
   </tr>
@@ -146,7 +146,9 @@ curl -X POST https://twiggy-genie-fawn.vercel.app/api/eval/token \
 
 ### Connect Claude Desktop / Cursor / MCP Inspector
 
-Open the Profile drawer in the web app to copy your personal Bearer token and MCP JSON snippet, or use:
+![Developer MCP Setup Panel — 11 Typed Streamable HTTP Tools](docs/screenshots/mcp-setup.png)
+
+Open the Profile drawer (or press `⌘K` → *Copy MCP Config JSON*) in the web app to copy your personal Bearer token and MCP JSON snippet, or use:
 
 ```json
 {
