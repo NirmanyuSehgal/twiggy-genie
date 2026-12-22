@@ -177,20 +177,22 @@ Open `http://localhost:3001` (or run `npm run dev` for Vite HMR + live server wa
 
 ---
 
-## Production Deployment (24/7 Split Architecture: Vercel + Railway/Render)
+## Production Deployment (24/7 Split Architecture: Vercel + Render)
 
-Because the backend uses persistent SQLite (`node:sqlite`), a background order-status simulator, and long-lived SSE streams, deploy the **backend on a persistent Node host** and the **frontend on Vercel**:
+Because the backend uses persistent SQLite (`node:sqlite`), a background order-status simulator, and long-lived SSE streams, the **backend runs on a persistent Node 24 host (Render)** and the **frontend runs on Vercel** with `/api/*` and `/mcp` proxied cleanly:
 
-1. **Backend (always-on, no idle sleep):**
-   - **Railway (recommended for 24/7):** New Project → Deploy from GitHub (`twiggy-genie`) → auto-detects [Dockerfile](Dockerfile) (Node 24). Set `GEMINI_API_KEY`, `GROQ_API_KEY`, `LLM_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash`, `GROQ_MODEL=openai/gpt-oss-120b`, `ENABLE_ORDER_SIMULATOR=true`.
-   - **Render alternative:** Deploy using [render.yaml](render.yaml) (Node 24). For 24/7 uptime on Render free tier, add an UptimeRobot monitor pinging `GET https://<backend>/api/health` every 10 minutes.
-2. **Frontend on Vercel:**
-   - Replace `YOUR_BACKEND_HOST` in [vercel.json](vercel.json) with your deployed backend hostname (without `https://`).
-   - Import the repo in Vercel → `vercel.json` runs `npm run build:web`, serves `dist/web`, and proxies `/api/*` and `/mcp` under your `*.vercel.app` domain.
-3. **Smoke-test the live URL:**
-   - `GET https://<your-app>.vercel.app/api/health`
-   - `POST https://<your-app>.vercel.app/api/eval/token`
-   - `POST https://<your-app>.vercel.app/mcp` (with Bearer token)
+- **Frontend (Vercel):** https://twiggy-genie-fawn.vercel.app (configured via [vercel.json](vercel.json) — runs `npm run build:web`, serves `dist/web`, proxies `/api/*` & `/mcp`, handles `/group/:code` SPA fallback)
+- **Backend (Render, Node 24):** https://twiggy-genie-zejf.onrender.com (configured via [render.yaml](render.yaml) — runs `npm ci --include=dev && npm run build`, starts `node dist/server/index.js`, health check at `/api/health`)
+- **24/7 Uptime:** Kept warm continuously via an **UptimeRobot** HTTP monitor pinging `GET https://twiggy-genie-zejf.onrender.com/api/health` every 10 minutes
+- **Alternative Container Deploy:** [Dockerfile](Dockerfile) (`node:24-alpine`) works directly on Railway, Fly.io, or any Docker host
+
+### Verify Live Endpoints
+```bash
+curl https://twiggy-genie-fawn.vercel.app/api/health
+curl -X POST https://twiggy-genie-fawn.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
 
 ---
 
@@ -205,14 +207,17 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 | Suite | Scenarios | Success Rate | Constraint Violations | Avg MCP Tool Calls | Latency (avg / p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Integration, Group Orders & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
-| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 6 ms / 6 ms / 12 ms |
+| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 6 ms / 6 ms / 13 ms |
+| Live Production Check (`vercel.app` → `onrender.com`) | 8 | **8/8 (100%)** | **0** | — | — |
 | Live Headless Chrome E2E Audit | All views + Group flow | **PASS** | **0 console / 0 HTTP errors** | — | — |
 
 ### Notable Engineering Fixes
 - **Fee-aware budget filtering (37/40 → 40/40):** Tight budgets originally counted only dish price instead of final total (`₹29` delivery + `5%` GST). Fixed with `floor((budget - 29) / 1.05)`.
 - **MCP SDK strict error schema compliance:** Omitted `structuredContent` on `isError: true` responses so strict `@modelcontextprotocol/sdk` clients surface typed error codes instead of throwing `-32602`.
+- **High-value confirmation phrase parity:** Aligned `isConfirmationMessage()` and `isExplicitHighValueAck()` (with comma normalization) so `"yes, confirm ₹2394"` / `"₹2,394"` completes the 2-step `> ₹2,000` gate consistently while wrong amounts remain blocked.
+- **Header-only MCP auth & Render build fix:** Restricted `?token=` fallback exclusively to `/api/events/stream` (keeping `/mcp` strictly `Authorization: Bearer <token>`), and added `--include=dev` to Render's `buildCommand` so `vite` and `tsc` are installed under `NODE_ENV=production`.
 - **Gemini `thought_signature` & 3-tier failover:** Preserved `extra_content` across multi-turn tool calls, added `20s` timeouts, compacted catalog payloads (~55% fewer tokens), and added `gemini → groq → local-planner` failover with anti-loop guards.
-- **State, preview & group-order hardening:** Eliminated duplicate `preview_order` minting from the cart button, hydrated active previews across page reloads, pinned confirmation cards to the latest assistant turn when SSE order events arrive, invalidated stale previews on profile changes or external MCP cart edits, tightened dairy dish-name allergen matching, added `ALL_ITEMS_BLOCKED` protection keeping group orders `OPEN`, and enabled `trust proxy` + 20s SSE keepalives.
+- **State, preview & group-order hardening:** Eliminated duplicate `preview_order` minting from the cart button, hydrated active previews across page reloads, pinned confirmation cards to the latest assistant turn when SSE order events arrive, invalidated stale previews on profile changes or external MCP cart edits, tightened dairy dish-name allergen matching, added `ALL_ITEMS_BLOCKED` protection keeping group orders `OPEN`, expanded ambiguous-intent matching (`"I am hungry"`), and enabled `trust proxy` + 20s SSE keepalives.
 
 ---
 
