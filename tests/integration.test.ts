@@ -396,15 +396,51 @@ describe('Twiggy Genie integration suite', () => {
     ).json()) as { orders: unknown[] };
     assert.equal(hvOrdersAfter1.orders.length, 0);
 
-    await fetch(`${baseUrl}/api/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHv}` },
-      body: JSON.stringify({ conversation_id: hv1.conversation_id, message: 'yes', force_local: true }),
-    });
+    // Turn 3: Reply with the agent's exact suggested phrase "yes, confirm ₹<total>" -> places order (1 order)
+    const hv3 = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHv}` },
+        body: JSON.stringify({
+          conversation_id: hv1.conversation_id,
+          message: `yes, confirm ₹${hv1.preview.total}`,
+          force_local: true,
+        }),
+      })
+    ).json()) as { message: { content: string } };
+    assert.ok(hv3.message.content.toLowerCase().includes('order placed'));
     const hvOrdersAfter2 = (await (
       await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tHv}` } })
-    ).json()) as { orders: unknown[] };
+    ).json()) as { orders: Array<{ total: number; status: string }> };
     assert.equal(hvOrdersAfter2.orders.length, 1);
+    assert.equal(hvOrdersAfter2.orders[0].total, hv1.preview.total);
+
+    // Also verify comma-formatted phrase "yes confirm ₹2,394" (without prior plain "yes") works directly
+    const tHvComma = await getEvalToken({ diet: 'veg', allergens: [], city: 'Pune', budget: 400 });
+    const hvc1 = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHvComma}` },
+        body: JSON.stringify({ message: 'order 10 paneer biryanis for the office', force_local: true }),
+      })
+    ).json()) as { conversation_id: string; preview: { total: number } };
+    const formattedTotal = hvc1.preview.total.toLocaleString('en-IN');
+    const hvc2 = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tHvComma}` },
+        body: JSON.stringify({
+          conversation_id: hvc1.conversation_id,
+          message: `yes confirm ₹${formattedTotal}`,
+          force_local: true,
+        }),
+      })
+    ).json()) as { message: { content: string } };
+    assert.ok(hvc2.message.content.toLowerCase().includes('order placed'));
+    const hvcOrders = (await (
+      await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tHvComma}` } })
+    ).json()) as { orders: unknown[] };
+    assert.equal(hvcOrders.orders.length, 1);
 
     // Dairy allergen trap explicitly refuses paneer butter masala
     const tDairy = await getEvalToken({ diet: 'veg', allergens: ['dairy'], city: 'Delhi', budget: 500 });

@@ -458,9 +458,29 @@ function parseRequestedAllergenMentions(text: string): string[] {
 
 function isConfirmationMessage(text: string): boolean {
   const clean = text.trim().toLowerCase().replace(/[.!,]+$/g, '');
-  return /^(yes|yeah|yep|yup|confirm|confirmed|confirm order|go ahead|place it|place order|place my order|order it|proceed|do it|ok|okay|sure|haan|ha|ji|bilkul|order kar do|kar do|confirm kar do|book it|looks good|yes confirm|yes place it|yes please|yes i confirm|confirm high value)$/i.test(
-    clean
-  ) || /\b(yes|confirm|haan|proceed)\b.*\b(order|place|high[- ]value|above 2000|2,?000)\b/i.test(clean);
+  return (
+    /^(yes|yeah|yep|yup|confirm|confirmed|confirm order|go ahead|place it|place order|place my order|order it|proceed|do it|ok|okay|sure|haan|ha|ji|bilkul|order kar do|kar do|confirm kar do|book it|looks good|yes confirm|yes place it|yes please|yes i confirm|confirm high value)$/i.test(
+      clean
+    ) ||
+    /\b(yes|confirm|haan|proceed)\b.*\b(order|place|high[- ]value|above 2000|2,?000)\b/i.test(clean) ||
+    // Matches the agent's own suggested phrase, e.g. "yes, confirm ₹2394", "yes confirm ₹2,394", "confirm 2394"
+    /^(?:(?:yes|yeah|yep|yup|haan|ha|ji|ok|okay|sure|proceed|please)[\s,]+)?(?:yes|confirm|confirmed|place|double[- ]?confirm)\b[\s,]*(?:₹|rs\.?|inr)?\s*[\d,]{2,6}(?:\s*(?:please|order|now|kar\s*do))?$/i.test(
+      clean
+    )
+  );
+}
+
+function isExplicitHighValueAck(text: string, pendingTotal?: number | null): boolean {
+  if (/\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(text)) {
+    return true;
+  }
+  if (typeof pendingTotal === 'number' && Number.isFinite(pendingTotal) && pendingTotal > 0) {
+    // Normalize commas so both "₹2394" and "₹2,394" match pendingTotal=2394
+    const normalizedText = text.replace(/,/g, '');
+    const amountPattern = new RegExp(`(?:^|[^\\d])${Math.round(pendingTotal)}(?:$|[^\\d])`);
+    return amountPattern.test(normalizedText);
+  }
+  return false;
 }
 
 function isRejectionMessage(text: string): boolean {
@@ -862,10 +882,8 @@ STRICT SAFETY RULES (never break):
         continue;
       }
       // Defense-in-depth: block LLM from passing confirm_high_value unless already warned in a prior turn
-      // OR the user clicked the explicit double-confirm button naming high-value / exact total
-      const explicitHighValueAck =
-        /\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(ctx.userMessage) ||
-        (ctx.state.pending_total && ctx.userMessage.includes(String(ctx.state.pending_total)));
+      // OR the user clicked the explicit double-confirm button / replied with exact total (e.g. "yes, confirm ₹2394")
+      const explicitHighValueAck = isExplicitHighValueAck(ctx.userMessage, ctx.state.pending_total);
       if (
         tc.name === 'place_order' &&
         ctx.state.requires_high_value_confirm &&
@@ -995,11 +1013,9 @@ async function runLocalPlanner(ctx: {
 
   // 1. Confirmation of a pending order preview
   if (isConfirmationMessage(text) && ctx.state.pending_confirmation_id) {
-    // Explicit double-confirm button text (e.g. "Yes, confirm high-value order ₹2394") satisfies second gate;
+    // Explicit double-confirm button or suggested phrase (e.g. "yes, confirm ₹2394" / "₹2,394") satisfies second gate;
     // plain "yes" on a >₹2,000 order always asks one more time!
-    const explicitHighValueAck =
-      /\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(text) ||
-      (ctx.state.pending_total && text.includes(String(ctx.state.pending_total)));
+    const explicitHighValueAck = isExplicitHighValueAck(text, ctx.state.pending_total);
 
     if (ctx.state.requires_high_value_confirm && !ctx.state.high_value_warned && !explicitHighValueAck) {
       ctx.state.high_value_warned = true;

@@ -112,6 +112,7 @@ All screenshots below are captured directly from the live production build (`dis
 - **Catalogue, Cart & Orders:** `GET /api/restaurants`, `GET /api/restaurants/:id/menu`, `GET/DELETE /api/cart`, `POST/PATCH /api/cart/items`, `POST /api/orders/preview`, `POST/GET /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel`, `POST /api/orders/:id/advance`
 - **Group Orders:** `GET/POST /api/group-orders`, `GET /api/group-orders/:code`, `POST /api/group-orders/:code/items`, `DELETE /api/group-orders/:code/items/:itemId`, `POST /api/group-orders/:code/cancel`, `POST /api/group-orders/:code/import`, `GET /api/group-orders/:code/stream`
 - **Genie Chat & SSE:** `GET/POST /api/chat/conversations`, `GET /api/chat/conversations/:id/messages`, `POST /api/chat`, `POST /api/chat/stream`, `GET /api/events/stream`, `GET /api/preferences`, `GET /api/health`
+  - *Multi-turn note:* pass the returned `conversation_id` on subsequent `POST /api/chat` / `/api/chat/stream` calls to preserve `pending_confirmation_id`, edit history, and high-value warning state (omitting it starts a fresh conversation).
 - **Remote MCP:** `POST /mcp` (`Authorization: Bearer <token>`)
 
 ### Create a Scoped Session Token
