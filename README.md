@@ -29,7 +29,7 @@ All screenshots below are captured directly from the live deployed production si
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/landing-dark.png" alt="Landing Page — Roasted Espresso Dark Mode" />
-      <br /><sub><strong>Landing Page (Dark Mode)</strong> — Roasted Espresso theme, circular View Transitions toggle &amp; instant demo</sub>
+      <br /><sub><strong>Landing Page (Dark Mode Preview)</strong> — Roasted Espresso theme &amp; circular View Transitions toggle</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/interactive-demo.png" alt="Interactive MCP Trace Preview" />
@@ -38,8 +38,8 @@ All screenshots below are captured directly from the live deployed production si
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/genie-chat.png" alt="Genie Chat — Dark Mode" />
-      <br /><sub><strong>Genie Chat (Dark Mode)</strong> — <code>⌘K</code> palette, theme toggle, GitHub link &amp; clean studio framing</sub>
+      <img src="docs/screenshots/genie-chat.png" alt="Genie Chat Welcome" />
+      <br /><sub><strong>Genie Chat</strong> — <code>⌘K</code> palette, theme toggle, GitHub link &amp; live Gemini concierge</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/order-preview.png" alt="Order Preview & Expanded MCP Tool Trace" />
@@ -52,17 +52,17 @@ All screenshots below are captured directly from the live deployed production si
       <br /><sub><strong>Command Palette (<code>⌘K</code>)</strong> — Keyboard navigation, dark mode toggle &amp; one-click MCP config copy</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/browse-menus.png" alt="Browse Menus — Dark Mode" />
-      <br /><sub><strong>Browse Menus (Dark Mode)</strong> — Custom filters, shimmer skeletons, ETA &amp; injection shielding</sub>
+      <img src="docs/screenshots/browse-menus.png" alt="Browse Menus" />
+      <br /><sub><strong>Browse Menus</strong> — Custom filters, shimmer skeletons, ETA &amp; injection shielding</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub — Dark Mode" />
+      <img src="docs/screenshots/group-orders.png" alt="Group Orders Hub" />
       <br /><sub><strong>Group Orders Hub</strong> — Start shared links, join by <code>TWG-*</code> code &amp; manage live bags</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/group-share.png" alt="Shared Friend Group Order Page — Dark Mode" />
+      <img src="docs/screenshots/group-share.png" alt="Shared Friend Group Order Page" />
       <br /><sub><strong>Shared Friend Link</strong> — Real-time SSE bag with search, Veg filter &amp; item removal</sub>
     </td>
   </tr>
