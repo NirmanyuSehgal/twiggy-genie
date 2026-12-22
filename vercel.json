@@ -6,11 +6,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR_BACKEND_HOST/api/:path*"
+      "destination": "https://twiggy-genie-zejf.onrender.com/api/:path*"
     },
     {
       "source": "/mcp",
-      "destination": "https://YOUR_BACKEND_HOST/mcp"
+      "destination": "https://twiggy-genie-zejf.onrender.com/mcp"
     },
     {
       "source": "/((?!api|mcp|assets).*)",
