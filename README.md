@@ -11,6 +11,12 @@
 
 Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Claude Desktop, Cursor, MCP Inspector, or custom agents) or directly through **Genie**, its streaming web concierge — across **120 restaurants** and **3,000 dishes** in **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`).
 
+### Live Deployment
+- **Web App:** https://twiggy-genie-fawn.vercel.app
+- **Remote MCP Endpoint:** `https://twiggy-genie-fawn.vercel.app/mcp` *(direct backend: `https://twiggy-genie-zejf.onrender.com/mcp`)*
+- **Token API:** `POST https://twiggy-genie-fawn.vercel.app/api/eval/token`
+- **Health Check:** https://twiggy-genie-zejf.onrender.com/api/health *(kept warm 24/7 via UptimeRobot)*
+
 ![Twiggy Genie — Order Preview, Hydrated Locked Cart & Expanded MCP Trace](docs/screenshots/order-preview.png)
 
 ---
@@ -118,7 +124,7 @@ All screenshots below are captured directly from the live production build (`dis
 ### Create a Scoped Session Token
 
 ```bash
-curl -X POST http://localhost:3001/api/eval/token \
+curl -X POST https://twiggy-genie-fawn.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -136,7 +142,7 @@ Open the Profile drawer in the web app to copy your personal Bearer token and MC
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://YOUR_BACKEND_HOST/mcp",
+      "url": "https://twiggy-genie-fawn.vercel.app/mcp",
       "headers": {
         "Authorization": "Bearer twg_YOUR_TOKEN_HERE"
       }
@@ -148,7 +154,7 @@ Open the Profile drawer in the web app to copy your personal Bearer token and MC
 ```bash
 npx @modelcontextprotocol/inspector
 # Transport: Streamable HTTP
-# URL: https://YOUR_BACKEND_HOST/mcp
+# URL: https://twiggy-genie-fawn.vercel.app/mcp
 # Header: Authorization: Bearer twg_YOUR_TOKEN_HERE
 ```
 
