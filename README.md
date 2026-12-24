@@ -109,6 +109,24 @@ All screenshots below are captured directly from the live deployed production si
 
 ---
 
+## Feature Status
+
+| Area | Requirement | Status | Notes / Verification |
+| --- | --- | :---: | --- |
+| **Auth & Profile** | Signup, login, isolated per-user profile (address, diet, allergens, budget) | ✅ Done | Salted `scrypt` + SHA-256 opaque Bearer sessions (`tests/integration.test.ts` M1) |
+| **Commerce API** | Search filters, Haversine ETA, closed-venue blocking, lifecycle simulator | ✅ Done | `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`; `R013` blocked `409` |
+| **Remote MCP Server** | 8 required tools + 3 helpers, typed Zod schemas, Bearer auth, confirmation gate | ✅ Done | Stateless Streamable HTTP `/mcp`; header-only auth (`401` unauth / `?token=`) |
+| **Genie Agent** | Multi-turn edits, clarifying questions, preview before order | ✅ Done | `Gemini → Groq → local planner` failover; `BUG-1` amount-ack parity fixed |
+| **Safety Guardrails** | Allergen, diet, > ₹2,000 double-confirm, prompt-injection defense in code | ✅ Done | `422` allergen/diet blocks, `409/410` confirmation locks, 8 poisoned venues sanitized |
+| **End-to-End Evals** | ≥ 25 intents with success, violations, tool calls, latency & cost | ✅ Done | 40/40 (`100%`), `0` violations, `3.48` avg tool calls, `6 ms` avg ([evals/results.md](evals/results.md)) |
+| **Streaming & Tool Trace** | Live SSE replies with expandable MCP tool-call trace | ✅ Done | `POST /api/chat/stream` + latency & blocked-call pills |
+| **Preference Memory** | Reorder suggestions from past orders | ✅ Done | `GET /api/preferences` & `get_user_context` MCP tool (*"Your usual from…"*) |
+| **Live Order Tracking** | Real-time status pushed into chat & floating toasts | ✅ Done | `GET /api/events/stream` SSE with 20s `: ping` keepalives |
+| **Bonus Extras** | Voice, Hinglish, group orders, IST meal-slot suggestions | ✅ Done | Web Speech mic + waveform + TTS, `/group/:code` live SSE bag, IST greetings |
+| **UI & Developer UX** | Landing page, Light/Dark mode, `⌘K` palette, mobile drawer | ✅ Done | Warm Ivory ↔ Roasted Espresso View Transitions toggle, 0 console/HTTP errors |
+
+---
+
 ## Safety & Guardrails (Enforced in Code)
 
 | Guardrail | Mechanism | Outcome |
@@ -187,6 +205,32 @@ npm start
 
 Open `http://localhost:3001` (or run `npm run dev` for Vite HMR + live server watch mode). Individual build scripts: `npm run build:web` and `npm run build:server`.
 
+### Environment Variables ([.env.example](.env.example))
+
+Copy `.env.example` to `.env` before customizing locally (no secrets are required to run with the built-in local MCP planner):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3001` | HTTP server port for REST API, `/mcp`, and static web app |
+| `DATABASE_PATH` | `./data/twiggy.db` | SQLite database file path (auto-seeded on first startup) |
+| `ORDER_SIMULATOR_INTERVAL_MS` | `15000` | Interval between automatic order-status advances |
+| `ENABLE_ORDER_SIMULATOR` | `true` | Toggle background `PLACED → DELIVERED` simulation |
+| `CONFIRMATION_TTL_SECONDS` | `300` | Expiry window (5 min) for single-use `confirmation_id` tokens |
+| `HIGH_VALUE_THRESHOLD_INR` | `2000` | Order total above which a second explicit confirmation is required |
+| `LLM_PROVIDER` | *(auto)* | Optional preferred provider: `groq` \| `gemini` \| `openrouter` \| `openai` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | `gemini-flash-lite-latest` | Gemini OpenAI-compatible endpoint credentials & model |
+| `GROQ_API_KEY` / `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq API credentials & model |
+| `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | `google/gemini-2.5-flash` | OpenRouter API credentials & model |
+| `OPENAI_API_KEY` / `LLM_BASE_URL` / `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI or custom OpenAI-compatible LLM endpoint |
+
+### Test Logins & Demo Accounts
+
+No static hardcoded passwords are committed in the repository. To test immediately in an incognito window:
+
+1. **One-click browser demo:** Open https://twiggy-genie-fawn.vercel.app and click **Try Instant Demo** (or **Quick Demo** inside the Sign In modal). This creates a fresh isolated account (`veg`, allergen `peanut`, city `Bengaluru`, budget `₹500`) and logs straight into Genie Chat.
+2. **Custom profile signup:** Click **Create Account** to register with any email, password (`≥ 6` chars), city, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergen exclusions, and default budget.
+3. **API / MCP test token:** Mint an isolated Bearer token directly via `POST /api/eval/token` (see [Create a Scoped Session Token](#create-a-scoped-session-token) above).
+
 ---
 
 ## Production Deployment (24/7 Split Architecture: Vercel + Render)
@@ -231,6 +275,15 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 - **Header-only MCP auth & Render build fix:** Restricted `?token=` fallback exclusively to `/api/events/stream` (keeping `/mcp` strictly `Authorization: Bearer <token>`), and added `--include=dev` to Render's `buildCommand` so `vite` and `tsc` are installed under `NODE_ENV=production`.
 - **Gemini `thought_signature` & 3-tier failover:** Preserved `extra_content` across multi-turn tool calls, added `20s` timeouts, compacted catalog payloads (~55% fewer tokens), and added `gemini → groq → local-planner` failover with anti-loop guards.
 - **State, preview & group-order hardening:** Eliminated duplicate `preview_order` minting from the cart button, hydrated active previews across page reloads, pinned confirmation cards to the latest assistant turn when SSE order events arrive, invalidated stale previews on profile changes or external MCP cart edits, tightened dairy dish-name allergen matching, added `ALL_ITEMS_BLOCKED` protection keeping group orders `OPEN`, expanded ambiguous-intent matching (`"I am hungry"`), and enabled `trust proxy` + 20s SSE keepalives.
+
+---
+
+## AI Usage Log
+
+- **Runtime agent models:** Configured with automatic failover across **Gemini** (`gemini-flash-lite-latest`, OpenAI-compatible endpoint), **Groq** (`openai/gpt-oss-120b`), optional OpenRouter/OpenAI, and the built-in **deterministic local MCP planner** (`local-planner`, zero external LLM calls).
+- **Development assistance:** AI coding assistants (Antigravity / Gemini) were used iteratively to scaffold boilerplate, build the dual-theme React UI and interactive landing page, write integration/eval scripts, debug provider-specific edge cases (Gemini `thought_signature`, strict MCP SDK error schemas, `BUG-1` confirmation phrase parity), and run headless Chrome verification.
+- **Asset generation:** The 4 matte 3D clay illustrations in `src/web/public/assets/` (`hero-genie-bowl.jpg`, `empty-cart.jpg`, `safe-shield.jpg`, `group-feast.jpg`) were generated via AI image generation.
+- **Human verification & deterministic boundaries:** All safety enforcement (diet, allergen, closed-restaurant, confirmation ID, `> ₹2,000` gate, and prompt-injection stripping) lives strictly in server-side TypeScript/SQLite code — never trusted solely to LLM prompts — and is verified by `npm test`, `npm run eval -- --local`, live Vercel → Render probes, and manual browser review.
 
 ---
 
