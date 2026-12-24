@@ -456,21 +456,37 @@ function parseRequestedAllergenMentions(text: string): string[] {
   return [...new Set(found)];
 }
 
-function isConfirmationMessage(text: string): boolean {
-  const clean = text.trim().toLowerCase().replace(/[.!,]+$/g, '');
+const NEGATION_OR_DEFERRAL_RE =
+  /\b(don'?t|do\s+not|didn'?t|not|never|no|nope|stop|wait|hold|pause|cancel|abort|skip|without|unless|instead|but|however|except|actually|change|modify|edit|swap|remove|delete|add|reduce|increase|adjust|check|show|view|question|later|maybe|nahi|mat|ruko|pehle|badlo|hatao)\b/i;
+
+export function isConfirmationMessage(text: string): boolean {
+  const raw = text.trim();
+  if (!raw || raw.includes('?')) return false;
+  const clean = raw.toLowerCase().replace(/[.!,]+$/g, '');
+  // Fail closed on any negation, condition, contrast ("but"), deferral, or edit keyword
+  if (NEGATION_OR_DEFERRAL_RE.test(clean)) return false;
+
   return (
     /^(yes|yeah|yep|yup|confirm|confirmed|confirm order|go ahead|place it|place order|place my order|order it|proceed|do it|ok|okay|sure|haan|ha|ji|bilkul|order kar do|kar do|confirm kar do|book it|looks good|yes confirm|yes place it|yes please|yes i confirm|confirm high value)$/i.test(
       clean
     ) ||
-    /\b(yes|confirm|haan|proceed)\b.*\b(order|place|high[- ]value|above 2000|2,?000)\b/i.test(clean) ||
-    // Matches the agent's own suggested phrase, e.g. "yes, confirm ₹2394", "yes confirm ₹2,394", "confirm 2394"
-    /^(?:(?:yes|yeah|yep|yup|haan|ha|ji|ok|okay|sure|proceed|please)[\s,]+)?(?:yes|confirm|confirmed|place|double[- ]?confirm)\b[\s,]*(?:₹|rs\.?|inr)?\s*[\d,]{2,6}(?:\s*(?:please|order|now|kar\s*do))?$/i.test(
+    /^(?:(?:yes|yeah|yep|yup|ok|okay|sure|haan|ha|ji|bilkul|great|looks\s+good|sounds\s+good|please)[\s,]+)*(?:yes|yeah|yep|yup|confirm|confirmed|proceed|go\s+ahead|haan|ha|ji|bilkul)(?:[\s,]+(?:please|go\s+ahead|and|to|i|my|the|this|that|it|now|confirm|high[- ]value|above\s*₹?\s*2,?000|order|place|book|kar\s*do))*$/i.test(
+      clean
+    ) ||
+    /^(?:(?:yes|yeah|yep|yup|ok|okay|sure|great|looks\s+good|sounds\s+good|please)[\s,]+)+(?:place|book)[\s,]+(?:it|order|my\s+order|the\s+order|this\s+order|that\s+order)(?:[\s,]+(?:now|please))?$/i.test(
+      clean
+    ) ||
+    // Matches the agent's suggested phrase & button, e.g. "yes, confirm ₹2394", "yes confirm high-value order ₹2,394", "confirm 2394"
+    /^(?:(?:yes|yeah|yep|yup|haan|ha|ji|ok|okay|sure|proceed|please)[\s,]+)?(?:yes|confirm|confirmed|place|double[- ]?confirm)(?:[\s,]+high[- ]value)?(?:[\s,]+order)?[\s,]*(?:₹|rs\.?|inr)?\s*[\d,]{2,6}(?:\s*(?:please|order|now|kar\s*do))?$/i.test(
       clean
     )
   );
 }
 
-function isExplicitHighValueAck(text: string, pendingTotal?: number | null): boolean {
+export function isExplicitHighValueAck(text: string, pendingTotal?: number | null): boolean {
+  if (!text.trim() || text.includes('?') || NEGATION_OR_DEFERRAL_RE.test(text)) {
+    return false;
+  }
   if (/\b(high[- ]value|double[- ]confirm|above\s*₹?\s*2,?000)\b/i.test(text)) {
     return true;
   }
@@ -483,9 +499,15 @@ function isExplicitHighValueAck(text: string, pendingTotal?: number | null): boo
   return false;
 }
 
-function isRejectionMessage(text: string): boolean {
-  const clean = text.trim().toLowerCase();
-  return /^(no|nope|cancel|stop|don't|dont|wait|nahi|mat karo|never mind)$/i.test(clean);
+export function isRejectionMessage(text: string): boolean {
+  const clean = text.trim().toLowerCase().replace(/[.!,]+$/g, '');
+  return (
+    /^(no|nope|cancel|stop|don't|dont|wait|hold on|not now|not yet|nahi|mat karo|never ?mind)$/i.test(clean) ||
+    /\b(?:don'?t|do\s+not|not\s+yet|not\s+now|never|mat)\s+(?:place|confirm|submit|book|send|order|karo|kar\s*do)\b/i.test(
+      clean
+    ) ||
+    /\b(?:hold|pause|skip|abort)\s+(?:the\s+|this\s+|my\s+)?order\b/i.test(clean)
+  );
 }
 
 function isAmbiguousRequest(text: string): boolean {
@@ -1072,8 +1094,12 @@ async function runLocalPlanner(ctx: {
     };
   }
 
-  // 2. Rejection of pending preview
-  if (isRejectionMessage(text) && ctx.state.pending_confirmation_id && !/order/.test(lower)) {
+  // 2. Rejection / hold of pending preview (handles e.g. "yes but don't place the order")
+  if (
+    ctx.state.pending_confirmation_id &&
+    isRejectionMessage(text) &&
+    !(/\bcancel\b/i.test(lower) && /\bord_[A-Za-z0-9]+\b/i.test(lower))
+  ) {
     ctx.state.pending_confirmation_id = null;
     ctx.state.requires_high_value_confirm = false;
     ctx.state.high_value_warned = false;

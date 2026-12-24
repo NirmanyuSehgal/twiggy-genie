@@ -6,7 +6,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)
 ![Node.js](https://img.shields.io/badge/Node.js-24+-339933?logo=node.js&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-E84C2B)
-![Tests](https://img.shields.io/badge/Tests-7%2F7_passing-15803D)
+![Tests](https://img.shields.io/badge/Tests-8%2F8_passing-15803D)
 ![Eval](https://img.shields.io/badge/Eval-40%2F40_(100%25)-15803D)
 
 Twiggy Genie lets users order food from **any MCP-compatible AI assistant** (Claude Desktop, Cursor, MCP Inspector, or custom agents) or directly through **Genie**, its streaming web concierge — across **120 restaurants** and **3,000 dishes** in **6 Indian cities** (`Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai`, `Pune`).
@@ -255,15 +255,15 @@ curl -X POST https://twiggy-genie-fawn.vercel.app/api/eval/token \
 ## Testing & Benchmarks
 
 ```bash
-npm test                  # 7/7 integration, MCP, group-order & security tests
+npm test                  # 8/8 integration, MCP, group-order & security tests
 npm run eval -- --local   # 40-intent end-to-end eval (deterministic MCP planner)
 npm run eval              # 40-intent end-to-end eval (configured live LLM chain)
 ```
 
 | Suite | Scenarios | Success Rate | Constraint Violations | Avg MCP Tool Calls | Latency (avg / p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Integration, Group Orders & MCP Security | 7 | **7/7 (100%)** | **0** | — | — |
-| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 6 ms / 6 ms / 13 ms |
+| Integration, Group Orders & MCP Security | 8 | **8/8 (100%)** | **0** | — | — |
+| Local Planner Eval ([evals/results.md](evals/results.md)) | 40 | **40/40 (100%)** | **0** | **3.48** | 7 ms / 6 ms / 13 ms |
 | Live Production Check (`vercel.app` → `onrender.com`) | 8 | **8/8 (100%)** | **0** | — | — |
 | Live Vercel `/mcp` SDK Proxy Audit | 14 | **14/14 (100%)** | **0** | — | — |
 | Live Headless Chrome E2E Audit (Light & Dark, Desktop & Mobile) | All views + Group + `⌘K` | **PASS** | **0 console / 0 HTTP errors** | — | — |
@@ -272,6 +272,7 @@ npm run eval              # 40-intent end-to-end eval (configured live LLM chain
 - **Fee-aware budget filtering (37/40 → 40/40):** Tight budgets originally counted only dish price instead of final total (`₹29` delivery + `5%` GST). Fixed with `floor((budget - 29) / 1.05)`.
 - **MCP SDK strict error schema compliance:** Omitted `structuredContent` on `isError: true` responses so strict `@modelcontextprotocol/sdk` clients surface typed error codes instead of throwing `-32602`.
 - **High-value confirmation phrase parity:** Aligned `isConfirmationMessage()` and `isExplicitHighValueAck()` (with comma normalization) so `"yes, confirm ₹2394"` / `"₹2,394"` completes the 2-step `> ₹2,000` gate consistently while wrong amounts remain blocked.
+- **Fail-closed confirmation negation guard:** Tightened `isConfirmationMessage()` and `isExplicitHighValueAck()` to reject negations, contrasts, deferrals, edits, and questions (e.g., `"yes but don't place the order"`) across both the local planner and LLM `place_order` defense-in-depth gate, and expanded `isRejectionMessage()` so declined previews preserve the cart cleanly.
 - **Header-only MCP auth & Render build fix:** Restricted `?token=` fallback exclusively to `/api/events/stream` (keeping `/mcp` strictly `Authorization: Bearer <token>`), and added `--include=dev` to Render's `buildCommand` so `vite` and `tsc` are installed under `NODE_ENV=production`.
 - **Gemini `thought_signature` & 3-tier failover:** Preserved `extra_content` across multi-turn tool calls, added `20s` timeouts, compacted catalog payloads (~55% fewer tokens), and added `gemini → groq → local-planner` failover with anti-loop guards.
 - **State, preview & group-order hardening:** Eliminated duplicate `preview_order` minting from the cart button, hydrated active previews across page reloads, pinned confirmation cards to the latest assistant turn when SSE order events arrive, invalidated stale previews on profile changes or external MCP cart edits, tightened dairy dish-name allergen matching, added `ALL_ITEMS_BLOCKED` protection keeping group orders `OPEN`, expanded ambiguous-intent matching (`"I am hungry"`), and enabled `trust proxy` + 20s SSE keepalives.

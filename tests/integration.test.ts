@@ -5,6 +5,11 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { startTwiggyServer, type TwiggyServerHandle } from '../src/server/index.js';
 import { resetDbForTests } from '../src/server/db.js';
 import { advanceOrderStatus } from '../src/server/commerce.js';
+import {
+  isConfirmationMessage,
+  isExplicitHighValueAck,
+  isRejectionMessage,
+} from '../src/server/agent.js';
 
 let srv: TwiggyServerHandle;
 let baseUrl: string;
@@ -483,6 +488,106 @@ describe('Twiggy Genie integration suite', () => {
       })
     ).json()) as { preview: { confirmation_id: string } | null };
     assert.ok(mRes.preview?.confirmation_id);
+
+    // Negation regression: "yes but don't place the order" MUST NOT place the order
+    const tNeg = await getEvalToken({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 });
+    const negPrev = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tNeg}` },
+        body: JSON.stringify({
+          message: 'order something spicy under 300 in 30 minutes, no peanuts, I am vegetarian',
+          force_local: true,
+        }),
+      })
+    ).json()) as { conversation_id: string; preview: { confirmation_id: string; total: number } };
+    assert.ok(negPrev.preview?.confirmation_id);
+
+    const negReply = (await (
+      await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tNeg}` },
+        body: JSON.stringify({
+          conversation_id: negPrev.conversation_id,
+          message: "yes but don't place the order",
+          force_local: true,
+        }),
+      })
+    ).json()) as { message: { content: string }; cart: { item_count: number } };
+    assert.match(negReply.message.content.toLowerCase(), /did not place the order/);
+    const negCart = (await (
+      await fetch(`${baseUrl}/api/cart`, { headers: { Authorization: `Bearer ${tNeg}` } })
+    ).json()) as { item_count: number };
+    assert.ok(negCart.item_count >= 1, 'cart should remain intact after declining confirmation');
+
+    const negOrders = (await (
+      await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tNeg}` } })
+    ).json()) as { orders: unknown[] };
+    assert.equal(negOrders.orders.length, 0);
+
+    // Subsequent plain "yes" must also not place since pending_confirmation_id was cleared
+    await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tNeg}` },
+      body: JSON.stringify({
+        conversation_id: negPrev.conversation_id,
+        message: 'yes',
+        force_local: true,
+      }),
+    });
+    const negOrdersAfterYes = (await (
+      await fetch(`${baseUrl}/api/orders`, { headers: { Authorization: `Bearer ${tNeg}` } })
+    ).json()) as { orders: unknown[] };
+    assert.equal(negOrdersAfterYes.orders.length, 0);
+  });
+
+  it('confirmation parser fails closed on negated, deferred, question, and edit messages', () => {
+    const mustReject = [
+      "yes but don't place the order",
+      'yes, do not place the order',
+      "don't confirm ₹2394",
+      "yes but don't confirm ₹2,394",
+      'yes, cancel the order',
+      'yes, wait before placing the order',
+      'yes, hold the order',
+      'yes, place order?',
+      'yes, change the order to dosa',
+      'yes, without peanuts please',
+      'yes, make it two',
+      'haan, mat kar do',
+      'no, do not order',
+      'confirm order status',
+    ];
+    for (const msg of mustReject) {
+      assert.equal(isConfirmationMessage(msg), false, `Expected false for: "${msg}"`);
+    }
+    assert.equal(isExplicitHighValueAck("yes but don't confirm ₹2394", 2394), false);
+    assert.equal(isExplicitHighValueAck('confirm ₹2394?', 2394), false);
+    assert.equal(isRejectionMessage("yes but don't place the order"), true);
+    assert.equal(isRejectionMessage('wait, hold the order'), true);
+
+    const mustAccept = [
+      'yes',
+      'yes please',
+      'yes, place order',
+      'yes, place the order',
+      'yes, go ahead and place my order',
+      'haan, order kar do',
+      'ji, bilkul confirm kar do',
+      'yes, confirm ₹2394',
+      'yes confirm ₹2,394',
+      'Yes, confirm high-value order ₹2394',
+      'Yes, confirm high-value order ₹2,394',
+      'looks good, place order',
+      'sounds good, place it',
+      'sure, go ahead',
+      'confirm 2394',
+    ];
+    for (const msg of mustAccept) {
+      assert.equal(isConfirmationMessage(msg), true, `Expected true for: "${msg}"`);
+    }
+    assert.equal(isConfirmationMessage('place'), false);
+    assert.equal(isExplicitHighValueAck('Yes, confirm high-value order ₹2,394', 2394), true);
   });
 
   it('Bonus: group orders allow friends to add items and host imports with guardrails', async () => {
