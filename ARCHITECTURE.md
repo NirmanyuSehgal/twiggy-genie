@@ -201,7 +201,9 @@ erDiagram
 - Single-restaurant cart invariant enforced via `carts.restaurant_id` per user (`DIFFERENT_RESTAURANT` unless `replace_restaurant: true`).
 - Foreign keys enabled (`PRAGMA foreign_keys = ON`), WAL mode enabled (`PRAGMA journal_mode = WAL`), and `busy_timeout = 5000` for safe concurrent reads during SSE/simulator writes.
 
-## Key Architectural Trade-offs
+## Trade-offs
+
+Every major architectural choice in Twiggy Genie favors deterministic safety, zero-config reproducibility, and reliable live hosting over premature distributed complexity:
 
 | Decision | Why We Chose It | Trade-off & Future Path |
 | --- | --- | --- |
@@ -210,5 +212,6 @@ erDiagram
 | **Code-Enforced `confirmation_id` & Guardrails vs. Prompt-Only Rules** | Makes allergen traps, diet violations, replay attacks, and prompt-injection bypasses fail deterministically (`400/403/409/410/422`). | Requires an extra `preview_order` round-trip and stricter 2-step confirmation UX above `₹2,000`. |
 | **3-Tier LLM Failover (`Gemini → Groq → Local Planner`)** | Avoids total outages on provider `429`/`503` errors and allows deterministic zero-key local runs & reproducible 40-intent evals. | The deterministic local planner handles structured intents reliably but lacks the open-ended nuance of a live LLM. |
 | **Split Hosting (Vercel + Render + UptimeRobot) vs. All-in-One Serverless** | Preserves persistent SQLite disk, the background `setInterval` order simulator, and long-lived SSE streams without serverless timeouts. | Two deployment targets to keep aligned, plus an external health monitor ping to prevent free-tier idle sleep. |
+| **Opaque SHA-256 Sessions vs. JWT / OAuth 2.1** | Immediate server-side revocation on logout and zero token-signing secret rotation risk for per-user MCP clients and `/api/eval/token`. | Requires a session table lookup per request and manual Bearer setup; add OAuth 2.1 + PKCE for public multi-client distribution. |
 | **No-Login `/group/:code` Share Links vs. Friend Auth** | Zero friction for friends joining a group order from a shared link with live SSE updates. | Anyone possessing the code can add/remove items until checkout/cancel; mitigated by closed-venue checks and host-side diet/allergen re-validation on import. |
 | **Header-Only `/mcp` Bearer Auth (vs. `?token=` Query Param)** | Prevents Bearer tokens from leaking into proxy/access logs and browser history. | Browser `EventSource` cannot set custom headers, so `?token=` remains enabled solely on `GET /api/events/stream`. |
